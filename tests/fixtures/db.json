@@ -1,0 +1,182 @@
+{
+  "stories": [
+    {
+      "id": "st00-fixture",
+      "url": "https://example.com/story-0",
+      "title": "Sample markets headline number 0 about something new",
+      "source": "CoinDesk",
+      "topic": "markets",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T10:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st01-fixture",
+      "url": "https://example.com/story-1",
+      "title": "Sample ai headline number 1 about something new",
+      "source": "The Verge",
+      "topic": "ai",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T11:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st02-fixture",
+      "url": "https://example.com/story-2",
+      "title": "Sample music headline number 2 about something new",
+      "source": "Billboard",
+      "topic": "music",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T12:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st03-fixture",
+      "url": "https://example.com/story-3",
+      "title": "Sample apps headline number 3 about something new",
+      "source": "9to5Mac",
+      "topic": "apps",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T13:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st04-fixture",
+      "url": "https://example.com/story-4",
+      "title": "Sample science headline number 4 about something new",
+      "source": "New Scientist",
+      "topic": "science",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T14:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st05-fixture",
+      "url": "https://example.com/story-5",
+      "title": "Sample world headline number 5 about something new",
+      "source": "BBC News",
+      "topic": "world",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T15:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st06-fixture",
+      "url": "https://example.com/story-6",
+      "title": "Sample markets headline number 6 about something new",
+      "source": "CoinDesk",
+      "topic": "markets",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T16:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st07-fixture",
+      "url": "https://example.com/story-7",
+      "title": "Sample ai headline number 7 about something new",
+      "source": "The Verge",
+      "topic": "ai",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T17:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st08-fixture",
+      "url": "https://example.com/story-8",
+      "title": "Sample music headline number 8 about something new",
+      "source": "Billboard",
+      "topic": "music",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T18:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st09-fixture",
+      "url": "https://example.com/story-9",
+      "title": "Sample apps headline number 9 about something new",
+      "source": "9to5Mac",
+      "topic": "apps",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T19:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st10-fixture",
+      "url": "https://example.com/story-10",
+      "title": "Sample science headline number 10 about something new",
+      "source": "New Scientist",
+      "topic": "science",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T10:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st11-fixture",
+      "url": "https://example.com/story-11",
+      "title": "Sample world headline number 11 about something new",
+      "source": "BBC News",
+      "topic": "world",
+      "summary": "A short summary of the story so the card has some text to show.",
+      "publishedAt": "2026-12-03T11:00:00.000Z",
+      "addedAt": "2026-12-03T12:00:00.000Z",
+      "status": "new"
+    },
+    {
+      "id": "st99-posted",
+      "url": "https://example.com/posted",
+      "title": "Instagram bans unlabeled realistic AI content",
+      "source": "Music Ally",
+      "topic": "ai",
+      "summary": "Instagram will stop recommending realistic AI content that isn't labelled.",
+      "publishedAt": "2026-12-03T09:00:00.000Z",
+      "addedAt": "2026-12-03T09:00:00.000Z",
+      "status": "posted"
+    }
+  ],
+  "posts": [
+    {
+      "id": "p1-fixture",
+      "storyId": "st99-posted",
+      "platform": "site",
+      "slug": "instagram-wont-recommend-unlabelled-ai",
+      "headline": "Instagram won\u2019t recommend unlabelled AI",
+      "text": "Instagram says realistic AI images and videos without a label won\u2019t be recommended.",
+      "comment": "This is great news! Platforms should push authentic content over AI.",
+      "postedAt": "2026-12-03T10:00:00.000Z"
+    },
+    {
+      "id": "p2-fixture",
+      "storyId": "st99-posted",
+      "platform": "site",
+      "slug": "second-take",
+      "headline": "A second take for the list",
+      "text": "Context for the second take.",
+      "comment": "Another honest opinion, short and sharp.",
+      "postedAt": "2026-12-03T09:30:00.000Z"
+    },
+    {
+      "id": "p3-fixture",
+      "storyId": "st99-posted",
+      "platform": "site",
+      "slug": "future-take",
+      "headline": "A scheduled take",
+      "text": "Not live yet.",
+      "comment": "This should not be visible yet.",
+      "postedAt": "2026-12-03T09:00:00.000Z",
+      "publishAt": "2099-01-01T09:00:00.000Z"
+    }
+  ],
+  "voice": [],
+  "lastIngestAt": "2026-12-03T12:00:00.000Z"
+}

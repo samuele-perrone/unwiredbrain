@@ -1,0 +1,60 @@
+import { expect, test } from "@playwright/test";
+import { expectAccessible, expectNoHorizontalScroll } from "./helpers";
+
+test.describe("public website", () => {
+  test("home page lists live takes and fits the screen", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: /Instagram won’t recommend/ }).first()).toBeVisible();
+    await expect(page.getByText("This should not be visible yet.")).toHaveCount(0); // scheduled post hidden
+    await expect(page.getByRole("link", { name: "Unwired Brain on X" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Share/ }).first()).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+  });
+
+  test("a take has a readable address, the comment and a share menu", async ({ page, isMobile }) => {
+    await page.goto("/takes/instagram-wont-recommend-unlabelled-ai");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Instagram won’t recommend/);
+    await expect(page.getByText("This is great news!")).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+    if (!isMobile) {
+      await page.getByRole("button", { name: /^Share/ }).first().click();
+      await expect(page.getByRole("menuitem", { name: "X" })).toHaveAttribute("href", /x\.com\/intent\/post/);
+      await expect(page.getByRole("menuitem", { name: "Facebook" })).toHaveAttribute("href", /facebook\.com\/sharer/);
+    }
+  });
+
+  test("old /p/<id> links redirect to the readable address", async ({ page }) => {
+    await page.goto("/p/p1-fixture");
+    await expect(page).toHaveURL(/\/takes\/instagram-wont-recommend-unlabelled-ai$/);
+  });
+
+  test("scheduled and unknown takes aren't public", async ({ page }) => {
+    await page.goto("/takes/future-take");
+    await expect(page.getByText(/could not be found/i)).toBeVisible();
+  });
+
+  test("privacy policy is accessible", async ({ page }) => {
+    await page.goto("/privacy");
+    await expect(page.getByRole("heading", { name: "Privacy policy" })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+  });
+
+  test("theme switch cycles system → light → dark", async ({ page }) => {
+    await page.goto("/");
+    const toggle = page.getByRole("button", { name: /Theme:/ });
+    await toggle.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    await toggle.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expectAccessible(page); // dark theme contrast too
+  });
+
+  test("share card and ads.txt respond", async ({ request }) => {
+    expect((await request.get("/api/card/p1-fixture")).headers()["content-type"]).toContain("image/png");
+    expect((await request.get("/api/card/p1-fixture?type=jpg")).headers()["content-type"]).toContain("image/jpeg");
+    expect((await request.get("/ads.txt")).status()).toBe(404); // dormant until AdSense is set up
+  });
+});

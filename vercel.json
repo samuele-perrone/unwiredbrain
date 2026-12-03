@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "src/app/api/ingest/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "ingest-news": {
+      "schedule": "0 * * * *",
+      "timezone": "Europe/London",
+      "function": "api/ingest"
+    }
+  }
+}

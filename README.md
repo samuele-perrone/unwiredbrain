@@ -1,36 +1,220 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Unwired Brain
 
-## Getting Started
+A personal newsroom that replaces evening scrolling. Each night you get a short list of the top stories in your topics from around the world. You react to a story with **one line**, and Unwired Brain turns it into posts for the website and your existing Unwired Brain channels (X first, then Instagram, Facebook, Threads, YouTube). Each post credits the original source.
 
-First, run the development server:
+- **Product blueprint (plan + mock screens):** https://claude.ai/artifact/UQbGh2oadchk8RuXopF5Dv
+- **Channels:** X [@UnwiredBrain](https://x.com/UnwiredBrain) · YouTube [@unwired_brain](https://www.youtube.com/@unwired_brain) · Facebook [unwiredbrain](https://www.facebook.com/unwiredbrain/) · Instagram [@unwiredbrain](https://www.instagram.com/unwiredbrain)
+- **Tagline / bios (set 2026-12-03):** "The news that matters, plus one honest take." Same message on X, Instagram (link in the Links field) and Facebook (100-char Intro). Profile picture: filled piano logo (`design/1x/Logo black.png`).
+- **X developer app:** created 2026-12-03 in the X Developer Console (OAuth 2.0 only, Read and write, Web app; website URL = YouTube channel)
+- **Brand assets:** `design/` (piano-circuit logo, robin logo, Chillax / Bevellier / Bespoke Stencil / Pencerio fonts)
+
+> **Keep this file current.** Every session that changes something relevant (features, setup, env vars, decisions, gotchas) updates this README, especially **Status** and **Changelog**. It is the hand-off document for the next session.
+
+---
+
+## Status (2026-12-03)
+
+**Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
+
+| Area | State |
+|---|---|
+| Tonight feed from publishers' own RSS/Atom/RDF feeds (43 feeds, 6 topics: Markets & crypto, AI & tech, Music & AI, Apps & devices, Science & space, World), 24 stories, alternating topics, max 2 per outlet, ranked by how many outlets cover the same story | ✅ ~5s ingest; all 24 have images |
+| Media: article images on cards, story page, website, Posted; branded fallback tile | ✅ |
+| Share cards: auto Open Graph image per website post (X/link previews) + `/api/card/<id>` square 1080 (Instagram) / `?format=wide` | ✅ |
+| Skip / Comment on a story | ✅ |
+| Add any article by link (fetches title, source, text) | ✅ tested with Yahoo Finance |
+| Paste the original article link on any story (refreshes text + image) | ✅ |
+| Clean with AI: grammar diff, second opinion, flags, supporting facts | ✅ working on the **free** AI Gateway tier with `deepseek/deepseek-v4-flash` (tested on the bitcoin example) |
+| Draft X post + website post from the comment | ✅ code done; same key needed |
+| Post to X, free ("Open in X app": X's compose screen with text prefilled, then "Yes, I posted it" records it) | ✅ default |
+| Post to X via API (OAuth 2.0 PKCE, quote or link) | ✅ connected as @unwiredbrain, but **X API now needs paid credits** ("credits depleted"). Sam doesn't want to pay, so it's optional |
+| Post on website first, then share the website post on X ("Link to: my website post") | ✅ needs the site online to be useful |
+| A failure on X never blocks the website post | ✅ |
+| Delete posts (Posted → Delete, inline confirm). Website posts vanish from the site; for X only the record goes (the post stays on X). Matching voice example removed too | ✅ |
+| Light / dark / system theme switch (studio header + public site), saved per device in localStorage `ub-theme`, applied by an inline head script before paint (`themeScript` in `ThemeToggle.tsx`); CSS tokens respond to `data-theme` and `prefers-color-scheme` | ✅ |
+| Edit website posts (Posted → Edit: headline, comment, context; voice example updated; "updated" date shown on the site). X posts can't be edited (X limitation) | ✅ |
+| Schedule posts: editor "When: Now / Schedule" (datetime-local, browser timezone). Website post has `publishAt` and stays hidden until then (`isLive()` in `src/lib/posts.ts`); no job needed. X (free path) can't post itself: an `xShare` waits under "Ready to share on X" in Posted (banner on Tonight) once live → Share on X → Done (`markShared`). Direct X API posting can't be scheduled yet. Edit page: reschedule or Publish now. Times displayed in Europe/London | ✅ |
+| Readable URLs: public posts `/takes/<slug>` (slug fixed at publish, `uniquePostSlug`), old `/p/<id>` → 308 redirect (`src/app/p/[id]/route.ts`); studio `/studio/story/<title>-<4 id chars>`, `/studio/posted/<slug>` (`src/lib/slug.ts`) | ✅ |
+| Analytics: Vercel Web Analytics (`@vercel/analytics`, cookieless, no consent banner). `/studio` and `/login` excluded via `beforeSend` (`SiteAnalytics.tsx`). Must be enabled once in Vercel → project → Analytics | ✅ enabled 2026-12-03 |
+| AdSense-ready (dormant until `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` is set): `/privacy` policy page, `/ads.txt` (404 until set), cookie banner with Google Consent Mode v2 (defaults denied, choice in localStorage `ub-consent`, "Cookie settings" in footer), AdSense script + `google-adsense-account` meta only on public pages (`SiteFooter.tsx`, `src/lib/ads.ts`). Optional `NEXT_PUBLIC_CONTACT_EMAIL` shows on the privacy page | ✅ |
+| Share menu on every take (home list, post page, studio Posted + edit page): phones use the system share sheet (Instagram, WhatsApp…); desktop menu with X, Facebook, LinkedIn, WhatsApp, Threads, Bluesky, Reddit, Email, Copy link. Links point to `/takes/<slug>` so the share card shows (`ShareMenu.tsx`) | ✅ |
+| Double-tap guard: an identical website post for the same story within 2 minutes is reused, not duplicated | ✅ |
+| Post to website (public home `/` and post page `/p/[id]`) | ✅ |
+| Voice examples saved on every post (for later auto-drafting) | ✅ stored, used as few-shot examples in drafts |
+| Phone-first studio, bottom tab bar, installable (apple web app meta) | ✅ basic; no manifest / service worker yet |
+| Studio login | ✅ `STUDIO_PASSWORD` + signed 30-day cookie (`AUTH_SECRET`). `src/proxy.ts` guards `/studio` + `/api/x`; every studio server action also calls `requireStudio()` (actions can be POSTed to any path). Locally open if no password |
+| Storage | Neon Postgres when `DATABASE_URL` is set (tables `ub_stories`, `ub_posts`, `ub_kv`, JSONB rows, auto-created); otherwise `.data/db.json` |
+| Hourly news ingest | ✅ Vercel Schedule `ingest-news` (`0 * * * *`, Europe/London) → private function `api/ingest` (`schedule/v1beta` trigger, `handleSchedule`) |
+| Instagram / Facebook / Threads / YouTube | ❌ next |
+| Autopilot stages | ❌ later |
+
+## To do
+
+Tick items off (`[x]`) as they're done; add new ones at the bottom of the right group.
+
+### Sam (accounts, dashboards, decisions)
+
+- [ ] **Google AdSense**: apply at adsense.google.com with unwiredbrain.com (better once there are more posts and steady visitors) → send Claude the `ca-pub-…` ID or set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (Production) and redeploy → AdSense → Privacy & messaging → turn on the European regulations message → turn on Auto ads.
+- [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
+- [ ] **Git / GitHub**: decide when to set it up (repo + automatic deploys on push).
+- [ ] **Meta developer app** (when ready for Instagram / Facebook / Threads posting): Instagram must be a Business or Creator account linked to the Facebook Page.
+- [ ] Decide: English only, or Italian too?
+- [ ] Decide: should autopilot ever post insults as written, or always hold them?
+
+### Build (Claude)
+
+- [ ] **Instagram + Facebook + Threads posting** via one Meta app, using the square share cards (`/api/card/<id>`).
+- [ ] **AI drafts → autopilot**: track how much Sam edits each draft; per-topic/per-platform autopilot with a 15-minute cancel window; weekly summary.
+- [ ] **YouTube**: weekly video/Short from the week's best takes (no API for community posts). YouTube link is hidden from the header for now.
+- [ ] Share cards: option to leave out the publisher's photo.
+- [ ] Find the publisher's own X post automatically (needs paid X search) instead of pasting it.
+- [ ] PWA manifest + offline drafts + push notification when tonight's list is ready.
+- [ ] Separate local and production databases (today `.env.local` points at the production Neon DB).
+- [ ] Image hosting: copy article images instead of hot-linking (publishers can block or change them).
+
+### Done recently
+
+- [x] Live on unwiredbrain.com (Vercel + Neon, studio login, hourly news).
+- [x] X posting (free "Open in X app" + optional paid API), website-first sharing, share cards.
+- [x] Edit / delete / schedule posts; readable `/takes/<slug>` URLs.
+- [x] 43 news sources across 6 topics; images everywhere; light/dark theme; favicon.
+- [x] Vercel Web Analytics; AdSense-ready privacy policy, ads.txt and consent banner (dormant).
+
+---
+
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # fill in keys
+npm run dev                  # http://127.0.0.1:3000 (use 127.0.0.1, not localhost; X login depends on it)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Studio (private): http://127.0.0.1:3000/studio
+- Public site: http://127.0.0.1:3000/
+- Check: `npx tsc --noEmit && npm run lint`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables (`.env.local`)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Var | Purpose |
+|---|---|
+| `APP_URL` | Base URL; must match the X callback. Local `http://127.0.0.1:3000`, production `https://unwiredbrain.com` |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway key. Turns on Clean with AI and drafts |
+| `UB_MODEL` | Optional model override. Default `deepseek/deepseek-v4-flash` (free tier). Claude needs paid gateway credit |
+| `X_CLIENT_ID`, `X_CLIENT_SECRET` | X app OAuth 2.0 credentials |
+| `STUDIO_PASSWORD` | Studio login. Required online (studio returns 503 without it); optional locally |
+| `AUTH_SECRET` | Signs the session cookie. Generated and set in Vercel production |
+| `DATABASE_URL` | Neon Postgres (set by the Vercel Marketplace integration). Unset = local JSON file |
 
-## Learn More
+### Deploying (Vercel)
 
-To learn more about Next.js, take a look at the following resources:
+- Project linked in `.vercel/` (`vercel link --project unwired-brain`). Deploy: `npx vercel@latest deploy --prod`.
+- Database: Neon via Marketplace, `vercel install neon --name unwired-brain-db --billing-plan free_v3 --meta region=lhr1 --meta auth=false` (terms must be accepted once in the dashboard).
+- Production env vars: `AI_GATEWAY_API_KEY`, `X_CLIENT_ID`, `X_CLIENT_SECRET`, `AUTH_SECRET`, `STUDIO_PASSWORD` (set by Sam in the dashboard), `APP_URL` (= production URL), `DATABASE_URL` (Neon).
+- X Developer Console must list **both** callback URIs: `http://127.0.0.1:3000/api/x/callback` and `https://unwired-brain.vercel.app/api/x/callback`.
+- **Local dev and production share the same Neon database** (`DATABASE_URL` is in `.env.local`). Remove it from `.env.local` to go back to the local JSON file.
+- Build gotcha: database reads call `connection()` first (`atRequestTime()` in `store.ts`); without it `next build` tries to prerender `/` and fails with `HANGING_PROMISE_REJECTION`.
+- Copy local data into Neon: `set -a; . ./.env.local; set +a; npx tsx --conditions react-server scripts/migrate-to-neon.mts`.
+- **Custom domain** `unwiredbrain.com` (+ `www` → 308 redirect) attached to `unwired-brain` on 2026-12-03 (moved from an old Astro project `unwiredbrain`, which was then deleted). DNS at Squarespace Domains (ex-Google Domains, nameservers `ns-cloud-b*.googledomains.com`): `@` A → `216.150.1.1` + `216.150.16.1` (Squarespace's form may reject these; `76.76.21.21` is Vercel's alternative); `www` CNAME → `23f2f58de3e544de.vercel-dns-016.com.`; old Google Sites A/AAAA records removed; Mailgun MX/SPF, Resend, DKIM/DMARC records kept. SSL issued by Vercel. `APP_URL=https://unwiredbrain.com` in production (2026-12-03). X console has both callbacks registered (127.0.0.1 and `https://unwiredbrain.com/api/x/callback`, added 2026-12-03). Use the studio on unwiredbrain.com (X login cookies are per host). After the switch, Virgin Media's DNS (194.168.4.100) kept the old Google Sites address for ~4h (TTL); Sam's Mac now uses 1.1.1.1 / 8.8.8.8 (`networksetup -setdnsservers Wi-Fi Empty` to revert).
+- Schedules: `npx vercel@latest schedules list` / `invoke ingest-news` / `executions list ingest-news`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Connecting X
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Go to https://developer.x.com and sign in with the **@unwiredbrain** account (or whichever account should own the app).
+2. Create a Project and an App. Posting needs write access. The free tier allows a small monthly post quota (check the current limits in the portal); a paid tier raises it.
+3. App settings → **User authentication settings** → Set up:
+   - App permissions: **Read and write**
+   - Type of app: **Web App, Automated App or Bot** (confidential client)
+   - Callback URI: `http://127.0.0.1:3000/api/x/callback` (add the production URL later)
+   - Website URL: anything for now, e.g. your future domain
+4. **Keys and tokens** → OAuth 2.0 **Client ID** and **Client Secret** → put them in `.env.local`.
+5. Restart `npm run dev`, open Studio → Settings → **Connect X**, and approve. Tokens are stored in `.data/db.json` and refreshed automatically (`offline.access` scope).
 
-## Deploy on Vercel
+Scopes requested: `tweet.read tweet.write users.read offline.access`.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## How it works
+
+```
+Publisher RSS/Atom/RDF (43 feeds) ──► ingest (dedupe, coverage rank) ──► enrich tonight's 20 (og:image + text) ──► .data/db.json
+                                                              │
+Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
+                               └─► Draft posts (Claude + voice examples)
+                                        └─► Publish ─► X API  /  website (/p/[id])
+```
+
+### Files
+
+| Path | What |
+|---|---|
+| `src/lib/types.ts` | Data types (Story, Post, VoiceExample, XAuth, DB) |
+| `src/lib/store.ts` | JSON-file store with serialised writes. Replace with Supabase |
+| `src/lib/topics.ts` | Topics and their publisher feeds. Edit here to change topics/sources |
+| `src/lib/ingest.ts` | Parse RSS + Atom (images from media:content / enclosure / inline img), clean outlet names (`OUTLETS` map), dedupe, enrich tonight's stories, coverage ranking, `tonight()`, `doneToday()` |
+| `src/lib/article.ts` | Fetch an article page → title, source, description, paragraph text (uses undici, see gotchas) |
+| `src/lib/ai.ts` | `cleanComment()` and `draftPosts()` via AI SDK 7 + AI Gateway, with the editorial rules in the system prompts; rule-based fallbacks |
+| `src/lib/x.ts` | X OAuth 2.0 PKCE, token refresh, `postToX(text, quoteTweetId?)` |
+| `src/lib/xlen.ts` | X character count (URLs = 23), tweet-ID-from-URL |
+| `src/app/studio/actions.ts` | Server actions: refresh, skip, add link, attach article, clean, draft, publish, disconnect X |
+| `src/app/studio/*` | Studio pages: Tonight, story editor, add link, posted, settings |
+| `src/app/api/x/{connect,callback}` | X OAuth routes |
+| `src/app/page.tsx`, `src/app/p/[id]` | Public website |
+| `src/lib/quote-card.tsx` | Branded share-card renderer (next/og, Chillax OTF from `assets/fonts/`) |
+| `src/app/p/[id]/opengraph-image.tsx`, `src/app/api/card/[id]` | OG image per post; downloadable square/wide cards |
+| `src/app/icon.svg`, `src/app/apple-icon.tsx` | Favicon (filled piano mark; inverts in dark tabs) and 180px iPhone home-screen icon |
+| `src/components/` | Logo, SiteHeader, Loading skeleton, StoryImage (hot-linked image or branded tile) |
+
+### Product rules (keep these)
+
+- **Sam's comment is never reworded** beyond spelling, grammar and punctuation. Strong language stays.
+- **Second opinion:** if the comment may rest on a misreading of the article, show a neutral heads-up ("so I don't look like an idiot"). It never blocks posting and never judges the opinion itself.
+- **Supporting facts** come only from the article. Nothing invented. Paraphrase; never copy article text.
+- **Credit the source:** quote the publisher's X post when Sam pastes its link; otherwise append the article link. The website always links the original.
+- **Voice learning:** every posted text is saved as a voice example. Plan: manual → AI drafts + approve → autopilot per topic/platform once edits are small (see blueprint).
+- Design: monochrome (piano logo), **robin red = Sam's own words**. Chillax for headings, Roboto Slab for reading, IBM Plex Mono for labels. Phone-first.
+
+### Gotchas
+
+- **Next.js 16.5 with Cache Components is on** (`next.config.ts`). Any page that reads data needs a Suspense boundary close to it. Studio routes each have a `loading.tsx`; public pages wrap their data component in `<Suspense>`. Without this you get "encountered uncached data during prerendering or a navigation".
+- With Cache Components, a GET route handler that doesn't read the request gets **prerendered as static at build time**. Call `await connection()` (from `next/server`) in handlers that must run per request (e.g. `/api/x/connect`). Client components using `usePathname()` must sit inside `<Suspense>` (see `studio/layout.tsx`).
+- Read `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.md`). Verify AI SDK APIs in `node_modules/ai/docs/`.
+- `params` / `searchParams` are Promises. Use `PageProps<"/route">` / `LayoutProps<"/route">` (run `npx next typegen` if types are missing).
+- **Yahoo (and others) send more than 16KB of headers**, which Node's built-in fetch rejects (`UND_ERR_HEADERS_OVERFLOW`). `article.ts` uses `undici` with `maxHeaderSize: 128KB`.
+- **Google News RSS was dropped** (2026-12-03): its links hide the article behind a JavaScript redirect, so there's no image or text. Decoding them needs an unofficial Google endpoint, which we don't use. Publisher feeds are used instead. The Guardian returns 403 to automated readers; Yahoo Finance has no general RSS.
+- **Images are hot-linked from publishers** (`referrerPolicy=no-referrer`). Share cards embed the article image; that's common for link previews but is someone else's photo, so consider an option to leave it out before scaling up.
+- `next/og` only accepts ttf/otf/woff fonts (not woff2), hence `assets/fonts/*.otf`.
+- **Vercel AI Gateway free tier does not include Claude** (tested 2026-12-03). Sam doesn't want to pay, so the default is `deepseek/deepseek-v4-flash`. Free-tier models that answered: `deepseek/deepseek-v4-flash`, `google/gemini-2.5-flash`, `openai/gpt-oss-120b`, `moonshotai/kimi-k2`, `zai/glm-4.6`. DeepSeek gave the best result (no arguing with the opinion, right supporting facts); Gemini 2.5 Flash argued with the opinion and misattributed a headline. Meta Llama is blocked from the UK. Claude/Gemini consumer subscriptions don't include API access.
+- **X API is pay-per-use** (Developer Console → Billing → Credits). With no credits, `POST /2/tweets` fails with "credits depleted". The free path is the X web intent `https://x.com/intent/post?text=…` (`intentUrl()` in `xlen.ts`); it must open inside the user's tap or phones block the popup. Autopilot to X would need paid credits.
+- X length: the studio counts what actually goes to X (the X box, or the comment when it's empty) plus 23 for the link, and blocks posting over 280. Fixes: "Use the first sentences" (`fitForX` trims whole sentences, never rewords) or "✦ Draft a short X version". The website keeps the full take.
+- Drafts: if the X post is over 280 (with the link), `draftPosts` retries once with feedback, then falls back to the comment alone.
+- X OAuth cookies are per host, so open the app at the same host as `APP_URL`.
+- `design/` holds large PSD/AI files. Consider Git LFS or ignoring them before pushing to a remote.
+
+---
+
+## Roadmap
+
+1. ~~Feed + comment + website~~ ✅ (this prototype) → add studio login, move to Supabase, deploy on Vercel, hourly ingest via Vercel Schedules.
+2. **Socials:** X ✅ code → Meta app (Facebook Page, Instagram Business/Creator linked to the Page, Threads) with auto-generated quote-card images for Instagram → YouTube later (no API for community posts; a weekly video/Short instead).
+3. **Drafts from one line:** track edit size per draft; hold rules for insults / unsupported figures.
+4. **Autopilot:** per topic + platform, 15-minute cancel window, weekly summary.
+5. Find the publisher's own X post automatically (needs X search, which is a paid tier); for now Sam pastes it.
+
+### Open decisions
+
+- Monetisation: site is AdSense-ready. To switch on: apply at adsense.google.com with unwiredbrain.com → set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (production) → redeploy. For UK/EEA personalised ads Google requires a **Google-certified CMP**: enable AdSense → Privacy & messaging → European regulations message (free); our banner + Consent Mode then acts as the fallback/settings link. Vercel Analytics needs no consent.
+
+- Git/GitHub: not set up yet (Sam chose to wait, 2026-12-03). Deploys go from this folder with `npx vercel@latest deploy --prod`.
+
+- Topics: currently Markets & crypto, AI & tech, AI music, Indie apps, World (edit `src/lib/topics.ts`).
+- English only, or Italian too?
+- Should autopilot ever post insults as written, or always hold them?
+- Which logo leads (piano vs robin as social avatar)?
+- Domain name.
+
+---
+
+## Changelog
+
+- **2026-12-03.** Blueprint artifact created and refined (evening ritual, one-line comments, second opinion, phone-first, existing channels). Prototype scaffolded: Next.js 16.5 + Tailwind 4 + AI SDK 7. Tonight feed from Google News RSS, add by link, Clean with AI, drafts, X OAuth + posting with quote/link credit, public website, voice examples. Local JSON storage. Switched the AI default to free DeepSeek V4 Flash, tightened prompts (no third person, no misattribution, opinions aren't flags, thorough commas), added an X length retry, and added friendly gateway errors. X API returned "credits depleted" → added the free "Open in X app" flow (default), a "post on website, then share it on X" option, Open Graph tags on post pages, and made the website post independent of X failures. Share buttons on every take (site + studio). AdSense-ready: privacy policy, ads.txt, consent banner (dormant until publisher ID). Readable /takes/<slug> URLs (old /p links redirect) and Vercel Web Analytics. More news variety: 43 feeds across 6 topics (new: Science & space), max 2 stories per outlet, 24 per night; site header shows X / Instagram / Facebook as icons. Added favicon + iPhone icon from the piano logo; removed the YouTube link from the site header for now. Moved to the custom domain unwiredbrain.com (deleted the old Astro Vercel project). Added post editing and scheduling (website auto-publishes at the set time; X share reminder). Added light/dark theme switch, heavier Chillax weights, post deletion + double-tap guard and removed the duplicate MoneySuperMarket post. Deployed to Vercel with Neon Postgres, studio password login, guarded server actions and an hourly Vercel Schedule for ingest. Switched the feed from Google News to publisher RSS/Atom feeds with images, coverage ranking and clean outlet names; added article images across the studio and site, and branded share cards (OG image + square/wide downloads).

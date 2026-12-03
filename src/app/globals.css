@@ -1,26 +1,151 @@
 @import "tailwindcss";
 
+/* Unwired Brain: monochrome like the piano mark; robin red is reserved for Sam's own words.
+   All text colours meet WCAG 2.2 AA (≥4.5:1) on every background they sit on, in both themes. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg: #f6f6f4;
+  --paper: #ffffff;
+  --ink: #0a0b0b;
+  --ink-2: #4a4c4d;
+  --ink-3: #676969;
+  --line: #dcdcd8;
+  --wash: #ecece8;
+  --take: #bb3c33;
+  --take-wash: #fbe9e7;
+  --ok: #2c764b;
+  --warn: #985b00;
+  --q: #3b5bdb;
+  --t1: #3b5bdb;
+  --t2: #9c36b5;
+  --t3: #0b7285;
+  --t4: #985b00;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
+/* Dark: follows the system unless the viewer picked Light; or forced with data-theme="dark". */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  :root:not([data-theme="light"]) {
+    --bg: #08090a;
+    --paper: #121314;
+    --ink: #f2f2ef;
+    --ink-2: #b4b5b2;
+    --ink-3: #898b8a;
+    --line: #2a2c2d;
+    --wash: #1b1c1e;
+    --take: #ff7a6e;
+    --take-wash: #3a1916;
+    --ok: #5fc48a;
+    --warn: #e6a84a;
+    --q: #8ea6ff;
+    --t1: #8ea6ff;
+    --t2: #d690ec;
+    --t3: #5cc8d8;
+    --t4: #e6a84a;
+    color-scheme: dark;
+  
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+:root[data-theme="dark"] {
+    --bg: #08090a;
+    --paper: #121314;
+    --ink: #f2f2ef;
+    --ink-2: #b4b5b2;
+    --ink-3: #898b8a;
+    --line: #2a2c2d;
+    --wash: #1b1c1e;
+    --take: #ff7a6e;
+    --take-wash: #3a1916;
+    --ok: #5fc48a;
+    --warn: #e6a84a;
+    --q: #8ea6ff;
+    --t1: #8ea6ff;
+    --t2: #d690ec;
+    --t3: #5cc8d8;
+    --t4: #e6a84a;
+    color-scheme: dark;
+  
 }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink-2);
+  --color-ink3: var(--ink-3);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-take: var(--take);
+  --color-takewash: var(--take-wash);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-q: var(--q);
+  --font-display: var(--font-chillax), ui-rounded, system-ui, sans-serif;
+  --font-serif: var(--font-slab), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, monospace;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-weight: 300;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Chillax inherits the light body weight otherwise; default it to medium.
+   In the base layer so Tailwind weight utilities (font-light, font-semibold…) still win. */
+@layer base {
+  .font-display { font-weight: 500; }
+}
+
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.btn {
+  font-family: var(--font-display);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:disabled { opacity: 0.55; cursor: progress; }
+.btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-red { background: var(--take); border-color: var(--take); color: #fff; }
+.btn-outline { background: var(--paper); color: var(--ink); border-color: var(--ink); }
+
+.field {
+  width: 100%;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.field:focus, .btn:focus-visible, a:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+
+.diff del { color: var(--take); background: var(--take-wash); text-decoration: line-through; border-radius: 2px; }
+.diff ins { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); text-decoration: none; border-radius: 2px; }
+
+.safe-bottom { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
