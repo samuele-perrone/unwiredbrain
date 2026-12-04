@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fetch as ufetch, Agent } from "undici";
+import { BrainMark } from "./brand-mark";
 
 const agent = new Agent({ maxHeaderSize: 128 * 1024 });
 const fonts = Promise.all([
@@ -25,14 +26,7 @@ async function imageAsDataUri(src?: string): Promise<string | undefined> {
   }
 }
 
-const LOGO = (size: number, color: string) => (
-  <svg width={size} height={size} viewBox="0 0 200 200">
-    <circle cx="100" cy="100" r="96" fill="none" stroke={color} strokeWidth="7" />
-    <path d="M10 131 H60 q6 0 6 6 V156 M77 156 V137 q0 -6 6 -6 H118 q6 0 6 6 V156 M135 156 V137 q0 -6 6 -6 H190" fill="none" stroke={color} strokeWidth="7" strokeLinejoin="round" />
-    <rect x="54" y="154" width="34" height="46" rx="2" fill={color} />
-    <rect x="113" y="154" width="34" height="46" rx="2" fill={color} />
-  </svg>
-);
+const LOGO = (size: number, color: string) => <BrainMark size={size} color={color} />;
 
 export interface CardInput {
   comment: string;

@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <style>
-    .disc { fill: #0a0b0b; }
-    .ink { fill: #ffffff; stroke: #ffffff; }
-    @media (prefers-color-scheme: dark) {
-      .disc { fill: #f2f2ef; }
-      .ink { fill: #0a0b0b; stroke: #0a0b0b; }
-    }
-  </style>
-  <circle class="disc" cx="100" cy="100" r="100"/>
-  <path class="ink" d="M8 128 H58 q8 0 8 8 V154 M78 154 V136 q0 -8 8 -8 H114 q8 0 8 8 V154 M134 154 V136 q0 -8 8 -8 H192" fill="none" stroke-width="12" stroke-linejoin="round"/>
-  <rect class="ink" x="52" y="152" width="36" height="48" rx="3" stroke="none"/>
-  <rect class="ink" x="112" y="152" width="36" height="48" rx="3" stroke="none"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2.8000000000000007 -14.8 321.6 321.6"><style>.disc{fill:#0a0b0b}.ink-s{stroke:#f2f2ef}.ink-f{fill:#f2f2ef}@media (prefers-color-scheme: dark){.disc{fill:#f2f2ef}.ink-s{stroke:#0a0b0b}.ink-f{fill:#0a0b0b}}</style><circle cx="158" cy="146" r="160.8" class="disc"/><g fill="none" class="ink-s" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"><path d="M141 160 V75 A33 33 0 0 0 75 75 V92 A41 41 0 0 0 75 174 V194 A33 33 0 0 0 136.6 210.5"/><path d="M168 250 V75 A33 33 0 0 1 234 75 V92 A41 41 0 1 1 222 172 L219 178"/><path d="M219 160 V195 L192 224 V250"/></g><circle cx="220" cy="144" r="18" class="ink-f"/></svg>

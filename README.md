@@ -4,21 +4,23 @@ A personal newsroom that replaces evening scrolling. Each night you get a short 
 
 - **Product blueprint (plan + mock screens):** https://claude.ai/artifact/UQbGh2oadchk8RuXopF5Dv
 - **Channels:** X [@UnwiredBrain](https://x.com/UnwiredBrain) · YouTube [@unwired_brain](https://www.youtube.com/@unwired_brain) · Facebook [unwiredbrain](https://www.facebook.com/unwiredbrain.profile) · Instagram [@unwiredbrain](https://www.instagram.com/unwiredbrain)
-- **Tagline / bios (set 2026-12-03):** "The news that matters, plus one honest take." Same message on X, Instagram (link in the Links field) and Facebook (100-char Intro). Profile picture: filled piano logo (`design/1x/Logo black.png`).
+- **Tagline / bios (set 2026-12-03):** "The news that matters, plus one honest take." Same message on X, Instagram (link in the Links field) and Facebook (100-char Intro). Profile picture: switching to the brain mark (`public/brand/unwired-brain-avatar-black.png`); previously the filled piano logo (`design/1x/Logo black.png`).
 - **X developer app:** created 2026-12-03 in the X Developer Console (OAuth 2.0 only, Read and write, Web app; website URL = YouTube channel)
-- **Brand assets:** `design/` (piano-circuit logo, robin logo, Chillax / Bevellier / Bespoke Stencil / Pencerio fonts)
+- **Logo (2026-12-04):** the "unwired brain" mark (brain split down the middle, right half wired to a plug), chosen from `~/Downloads/Monochrome Brainwave Logo Concepts.png` (right-hand concept) and redrawn as clean vector strokes in `src/lib/brand-mark-svg.ts`. Exports in `public/brand/`: `unwired-brain-avatar-black.png` / `-white.png` (2048px social avatars, mark padded for circle crops) and `unwired-brain-mark-black` / `-white` (transparent, PNG + SVG). Regenerate with `node scripts/brand-assets.mts` (also rewrites `src/app/icon.svg`).
+- **Brand assets:** `design/` (older piano-circuit logo, robin logo, Chillax / Bevellier / Bespoke Stencil / Pencerio fonts)
 
 > **Keep this file current.** Every session that changes something relevant (features, setup, env vars, decisions, gotchas) updates this README, especially **Status** and **Changelog**. It is the hand-off document for the next session.
 
 ---
 
-## Status (2026-12-03)
+## Status (2026-12-04)
 
 **Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
 
 | Area | State |
 |---|---|
 | Tonight feed from publishers' own RSS/Atom/RDF feeds (43 feeds, 6 topics: Markets & crypto, AI & tech, Music & AI, Apps & devices, Science & space, World), 24 stories, alternating topics, max 2 per outlet, ranked by how many outlets cover the same story | ✅ ~5s ingest; all 24 have images |
+| Logo: brain mark on the site header, studio, login, fallback tiles, favicon, iPhone icon, OG image and share cards; social avatar PNGs in `public/brand/` | ✅ (avatars still to upload to X / Instagram / Facebook) |
 | Media: article images on cards, story page, website, Posted; branded fallback tile | ✅ |
 | Share cards: auto Open Graph image per website post (X/link previews) + `/api/card/<id>` square 1080 (Instagram) / `?format=wide` | ✅ |
 | Skip / Comment on a story | ✅ |
@@ -59,6 +61,7 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 ### Sam (accounts, dashboards, decisions)
 
 - [ ] **Reclaim `facebook.com/unwiredbrain`** for the Unwired Brain Page (released by mistake on 2026-12-04; Facebook keeps freed usernames in a waiting period; nobody else has it). Retry every day or two; then point the site's Facebook icon back to it (`src/lib/site.ts`, `src/components/SocialLinks.tsx`).
+- [ ] **Upload the new brain-mark avatar** (`public/brand/unwired-brain-avatar-black.png`) to X, Instagram and Facebook (and YouTube when it's back).
 - [ ] **Connect Facebook & Instagram** from Studio → Settings while acting as your **personal profile** (not switched into the Page), ticking only the Unwired Brain Page. Unwired Brain on Facebook is a (new-style) Page.
 - [ ] **Google AdSense**: apply at adsense.google.com with unwiredbrain.com (better once there are more posts and steady visitors) → send Claude the `ca-pub-…` ID or set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (Production) and redeploy → AdSense → Privacy & messaging → turn on the European regulations message → turn on Auto ads.
 - [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
@@ -185,7 +188,8 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 | `src/app/page.tsx`, `src/app/p/[id]` | Public website |
 | `src/lib/quote-card.tsx` | Branded share-card renderer (next/og, Chillax OTF from `assets/fonts/`) |
 | `src/app/p/[id]/opengraph-image.tsx`, `src/app/api/card/[id]` | OG image per post; downloadable square/wide cards |
-| `src/app/icon.svg`, `src/app/apple-icon.tsx` | Favicon (filled piano mark; inverts in dark tabs) and 180px iPhone home-screen icon |
+| `src/app/icon.svg`, `src/app/apple-icon.tsx` | Favicon (brain mark on a disc, heavier stroke; inverts in dark tabs; generated) and 180px iPhone home-screen icon |
+| `src/lib/brand-mark-svg.ts`, `src/lib/brand-mark.tsx`, `scripts/brand-assets.mts`, `public/brand/` | The brain mark: single source of truth, React component (DOM + next/og), asset generator, exported avatars |
 | `src/lib/meta.ts`, `src/app/api/meta/*` | Facebook/Instagram OAuth + posting |
 | `src/app/studio/posted/[slug]/channel-share.tsx` | Share to your accounts panel |
 | `src/app/{robots,sitemap}.ts`, `src/app/feed.xml`, `src/app/opengraph-image.tsx`, `src/lib/site.ts` | SEO |
@@ -199,7 +203,7 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 - **Supporting facts** come only from the article. Nothing invented. Paraphrase; never copy article text.
 - **Credit the source:** quote the publisher's X post when Sam pastes its link; otherwise append the article link. The website always links the original.
 - **Voice learning:** every posted text is saved as a voice example. Plan: manual → AI drafts + approve → autopilot per topic/platform once edits are small (see blueprint).
-- Design: monochrome (piano logo), **robin red = Sam's own words**. Chillax for headings, Roboto Slab for reading, IBM Plex Mono for labels. Phone-first.
+- Design: monochrome (brain mark), **robin red = Sam's own words**. Chillax for headings, Roboto Slab for reading, IBM Plex Mono for labels. Phone-first.
 
 ### Gotchas
 
@@ -238,12 +242,12 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 - Topics: currently Markets & crypto, AI & tech, AI music, Indie apps, World (edit `src/lib/topics.ts`).
 - English only, or Italian too?
 - Should autopilot ever post insults as written, or always hold them?
-- Which logo leads (piano vs robin as social avatar)?
+- ~~Which logo leads?~~ Brain mark (2026-12-04).
 - Domain name.
 
 ---
 
 ## Changelog
 
-- **2026-12-04.** Facebook + Instagram "Share to your accounts" panel (Meta Graph API), JPEG share cards; Vitest + Playwright (iPhone 17 Pro, iPad mini, desktop) with axe WCAG 2.2 AA in GitHub CI; AA colour fixes; SEO (sitemap, robots, RSS, canonical, JSON-LD, default OG image, skip link).
+- **2026-12-04.** Facebook + Instagram "Share to your accounts" panel (Meta Graph API), JPEG share cards; Vitest + Playwright (iPhone 17 Pro, iPad mini, desktop) with axe WCAG 2.2 AA in GitHub CI; AA colour fixes; SEO (sitemap, robots, RSS, canonical, JSON-LD, default OG image, skip link). New logo: the brain mark replaces the piano mark everywhere (header, studio, login, fallback tiles, favicon, iPhone icon, OG + share cards), with a generator for the favicon and 2048px social avatars in `public/brand/`; tests for both.
 - **2026-12-03.** Blueprint artifact created and refined (evening ritual, one-line comments, second opinion, phone-first, existing channels). Prototype scaffolded: Next.js 16.5 + Tailwind 4 + AI SDK 7. Tonight feed from Google News RSS, add by link, Clean with AI, drafts, X OAuth + posting with quote/link credit, public website, voice examples. Local JSON storage. Switched the AI default to free DeepSeek V4 Flash, tightened prompts (no third person, no misattribution, opinions aren't flags, thorough commas), added an X length retry, and added friendly gateway errors. X API returned "credits depleted" → added the free "Open in X app" flow (default), a "post on website, then share it on X" option, Open Graph tags on post pages, and made the website post independent of X failures. Share buttons on every take (site + studio). AdSense-ready: privacy policy, ads.txt, consent banner (dormant until publisher ID). Readable /takes/<slug> URLs (old /p links redirect) and Vercel Web Analytics. More news variety: 43 feeds across 6 topics (new: Science & space), max 2 stories per outlet, 24 per night; site header shows X / Instagram / Facebook as icons. Added favicon + iPhone icon from the piano logo; removed the YouTube link from the site header for now. Moved to the custom domain unwiredbrain.com (deleted the old Astro Vercel project). Added post editing and scheduling (website auto-publishes at the set time; X share reminder). Added light/dark theme switch, heavier Chillax weights, post deletion + double-tap guard and removed the duplicate MoneySuperMarket post. Deployed to Vercel with Neon Postgres, studio password login, guarded server actions and an hourly Vercel Schedule for ingest. Switched the feed from Google News to publisher RSS/Atom feeds with images, coverage ranking and clean outlet names; added article images across the studio and site, and branded share cards (OG image + square/wide downloads).

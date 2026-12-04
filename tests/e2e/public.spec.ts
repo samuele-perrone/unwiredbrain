@@ -58,4 +58,16 @@ test.describe("public website", () => {
     expect((await request.get("/api/card/p1-fixture?type=jpg")).headers()["content-type"]).toContain("image/jpeg");
     expect((await request.get("/ads.txt")).status()).toBe(404); // dormant until AdSense is set up
   });
+
+  test("header shows the brain logo and brand files are served", async ({ page, request }) => {
+    await page.goto("/");
+    const mark = page.locator("header svg[viewBox='24 12 268 268']").first();
+    await expect(mark).toBeVisible();
+    const box = await mark.boundingBox();
+    expect(box && Math.abs(box.width - box.height)).toBeLessThan(1);
+    for (const path of ["/icon.svg", "/brand/unwired-brain-avatar-black.png", "/brand/unwired-brain-mark-black.svg"]) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+    }
+  });
 });

@@ -2,7 +2,7 @@ import { Logo } from "./Logo";
 
 /**
  * Article image hot-linked from the publisher (no-referrer, lazy). Without one, a branded tile:
- * the piano mark on ink with the source name, tinted with the topic colour.
+ * the brain mark on ink with the source name, tinted with the topic colour.
  */
 export function StoryImage({
   src,

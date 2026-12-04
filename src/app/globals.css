@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Unwired Brain: monochrome like the piano mark; robin red is reserved for Sam's own words.
+/* Unwired Brain: monochrome like the brain mark; robin red is reserved for Sam's own words.
    All text colours meet WCAG 2.2 AA (≥4.5:1) on every background they sit on, in both themes. */
 :root {
   --bg: #f6f6f4;
