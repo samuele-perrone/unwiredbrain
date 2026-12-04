@@ -7,7 +7,7 @@ import type { MetaAuth } from "./types";
  * Facebook Page + Instagram (Business/Creator, linked to the Page) via Meta's Graph API.
  * Free. In Development mode the app works for its own admins (Sam) without App Review.
  */
-const V = process.env.META_GRAPH_VERSION || "v24.0";
+const V = process.env.META_GRAPH_VERSION || "v27.0";
 const GRAPH = `https://graph.facebook.com/${V}`;
 export const META_SCOPES = [
   "pages_show_list",
