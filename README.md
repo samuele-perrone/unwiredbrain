@@ -38,6 +38,10 @@ A personal newsroom that replaces evening scrolling. Each night you get a short 
 | Analytics: Vercel Web Analytics (`@vercel/analytics`, cookieless, no consent banner). `/studio` and `/login` excluded via `beforeSend` (`SiteAnalytics.tsx`). Must be enabled once in Vercel → project → Analytics | ✅ enabled 2026-12-03 |
 | AdSense-ready (dormant until `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` is set): `/privacy` policy page, `/ads.txt` (404 until set), cookie banner with Google Consent Mode v2 (defaults denied, choice in localStorage `ub-consent`, "Cookie settings" in footer), AdSense script + `google-adsense-account` meta only on public pages (`SiteFooter.tsx`, `src/lib/ads.ts`). Optional `NEXT_PUBLIC_CONTACT_EMAIL` shows on the privacy page | ✅ |
 | Share menu on every take (home list, post page, studio Posted + edit page): phones use the system share sheet (Instagram, WhatsApp…); desktop menu with X, Facebook, LinkedIn, WhatsApp, Threads, Bluesky, Reddit, Email, Copy link. Links point to `/takes/<slug>` so the share card shows (`ShareMenu.tsx`) | ✅ |
+| Facebook + Instagram: "Share to your accounts" panel per published post (Posted → Share to accounts): Facebook Page post with link (free Graph API), Instagram feed post with the square JPEG card + caption, X via "Open in X"; shows what's already shared. Settings → Connect Facebook & Instagram (`src/lib/meta.ts`, `/api/meta/*`) | ✅ code; **needs Meta app keys** |
+| Tests: Vitest unit tests (`tests/unit`, `npm test`) + Playwright on iPhone 17 Pro, iPad mini, desktop Safari, desktop Chrome with axe WCAG 2.2 AA and no-sideways-scroll checks (`tests/e2e`, `npm run test:e2e`, fixture `tests/fixtures/db.json`). GitHub Actions CI (`.github/workflows/ci.yml`) | ✅ 30 unit + 58 e2e passing |
+| Accessibility: WCAG 2.2 AA colours in both themes, skip link, labelled controls, landmarks | ✅ automated axe checks pass |
+| SEO: `sitemap.xml`, `robots.txt` (studio hidden), RSS `/feed.xml`, canonical URLs, Open Graph/Twitter cards, `OpinionNewsArticle` + Organization JSON-LD, default share image | ✅ live |
 | Double-tap guard: an identical website post for the same story within 2 minutes is reused, not duplicated | ✅ |
 | Post to website (public home `/` and post page `/p/[id]`) | ✅ |
 | Voice examples saved on every post (for later auto-drafting) | ✅ stored, used as few-shot examples in drafts |
@@ -56,14 +60,15 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 
 - [ ] **Google AdSense**: apply at adsense.google.com with unwiredbrain.com (better once there are more posts and steady visitors) → send Claude the `ca-pub-…` ID or set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (Production) and redeploy → AdSense → Privacy & messaging → turn on the European regulations message → turn on Auto ads.
 - [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
-- [ ] **Git / GitHub**: decide when to set it up (repo + automatic deploys on push).
-- [ ] **Meta developer app** (when ready for Instagram / Facebook / Threads posting): Instagram must be a Business or Creator account linked to the Facebook Page.
+- [ ] **Push to GitHub** (repo github.com/samuele-perrone/unwiredbrain, code committed locally): run `git push -u origin main` from Terminal; optionally connect the repo in Vercel for automatic deploys.
+- [ ] **Meta developer app** for Facebook + Instagram posting: see [Connecting Facebook and Instagram](#connecting-facebook-and-instagram).
 - [ ] Decide: English only, or Italian too?
 - [ ] Decide: should autopilot ever post insults as written, or always hold them?
 
 ### Build (Claude)
 
-- [ ] **Instagram + Facebook + Threads posting** via one Meta app, using the square share cards (`/api/card/<id>`).
+- [ ] **Threads posting** (Meta Threads API); Facebook + Instagram are built.
+- [ ] Test Facebook + Instagram posting end to end once the Meta app exists.
 - [ ] **AI drafts → autopilot**: track how much Sam edits each draft; per-topic/per-platform autopilot with a 15-minute cancel window; weekly summary.
 - [ ] **YouTube**: weekly video/Short from the week's best takes (no API for community posts). YouTube link is hidden from the header for now.
 - [ ] Share cards: option to leave out the publisher's photo.
@@ -78,6 +83,7 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 - [x] X posting (free "Open in X app" + optional paid API), website-first sharing, share cards.
 - [x] Edit / delete / schedule posts; readable `/takes/<slug>` URLs.
 - [x] 43 news sources across 6 topics; images everywhere; light/dark theme; favicon.
+- [x] Facebook/Instagram share panel (awaiting Meta app), tests on iPhone 17 Pro / iPad mini + CI, WCAG AA, SEO.
 - [x] Vercel Web Analytics; AdSense-ready privacy policy, ads.txt and consent banner (dormant).
 
 ---
@@ -105,6 +111,8 @@ npm run dev                  # http://127.0.0.1:3000 (use 127.0.0.1, not localho
 | `STUDIO_PASSWORD` | Studio login. Required online (studio returns 503 without it); optional locally |
 | `AUTH_SECRET` | Signs the session cookie. Generated and set in Vercel production |
 | `DATABASE_URL` | Neon Postgres (set by the Vercel Marketplace integration). Unset = local JSON file |
+| `META_APP_ID`, `META_APP_SECRET` | Meta developer app for Facebook Page + Instagram posting. Optional `META_GRAPH_VERSION` (default v24.0) |
+| `UB_DATA_FILE` | Tests only: JSON fixture to use instead of the database |
 
 ### Deploying (Vercel)
 
@@ -131,6 +139,18 @@ npm run dev                  # http://127.0.0.1:3000 (use 127.0.0.1, not localho
 5. Restart `npm run dev`, open Studio → Settings → **Connect X**, and approve. Tokens are stored in `.data/db.json` and refreshed automatically (`offline.access` scope).
 
 Scopes requested: `tweet.read tweet.write users.read offline.access`.
+
+### Connecting Facebook and Instagram
+
+1. Instagram must be a **Business or Creator** account linked to the **Unwired Brain Facebook Page** (Instagram → Settings → Account type and tools / Linked accounts).
+2. https://developers.facebook.com → My Apps → **Create app** → use case **Other** → type **Business**. Name it e.g. "Unwired Brain Studio".
+3. Add products: **Facebook Login for Business** and **Instagram** (API setup with Facebook login).
+4. Facebook Login → Settings → **Valid OAuth Redirect URIs**: `https://unwiredbrain.com/api/meta/callback` (and `http://127.0.0.1:3000/api/meta/callback` for local).
+5. App settings → Basic: copy **App ID** and **App Secret** → Vercel env `META_APP_ID`, `META_APP_SECRET` (Production) and `.env.local`; redeploy.
+6. Keep the app in **Development** mode: it works for its admins (Sam) without App Review.
+7. Studio → Settings → **Connect Facebook & Instagram** → tick the Unwired Brain Page (and its Instagram) → allow all permissions.
+
+Permissions requested: `pages_show_list, pages_read_engagement, pages_manage_posts, business_management, instagram_basic, instagram_content_publish`.
 
 ---
 
@@ -163,6 +183,10 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 | `src/lib/quote-card.tsx` | Branded share-card renderer (next/og, Chillax OTF from `assets/fonts/`) |
 | `src/app/p/[id]/opengraph-image.tsx`, `src/app/api/card/[id]` | OG image per post; downloadable square/wide cards |
 | `src/app/icon.svg`, `src/app/apple-icon.tsx` | Favicon (filled piano mark; inverts in dark tabs) and 180px iPhone home-screen icon |
+| `src/lib/meta.ts`, `src/app/api/meta/*` | Facebook/Instagram OAuth + posting |
+| `src/app/studio/posted/[slug]/channel-share.tsx` | Share to your accounts panel |
+| `src/app/{robots,sitemap}.ts`, `src/app/feed.xml`, `src/app/opengraph-image.tsx`, `src/lib/site.ts` | SEO |
+| `tests/`, `playwright.config.ts`, `vitest.config.mts`, `.github/workflows/ci.yml` | Tests and CI |
 | `src/components/` | Logo, SiteHeader, Loading skeleton, StoryImage (hot-linked image or branded tile) |
 
 ### Product rules (keep these)
@@ -217,4 +241,5 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-04.** Facebook + Instagram "Share to your accounts" panel (Meta Graph API), JPEG share cards; Vitest + Playwright (iPhone 17 Pro, iPad mini, desktop) with axe WCAG 2.2 AA in GitHub CI; AA colour fixes; SEO (sitemap, robots, RSS, canonical, JSON-LD, default OG image, skip link).
 - **2026-12-03.** Blueprint artifact created and refined (evening ritual, one-line comments, second opinion, phone-first, existing channels). Prototype scaffolded: Next.js 16.5 + Tailwind 4 + AI SDK 7. Tonight feed from Google News RSS, add by link, Clean with AI, drafts, X OAuth + posting with quote/link credit, public website, voice examples. Local JSON storage. Switched the AI default to free DeepSeek V4 Flash, tightened prompts (no third person, no misattribution, opinions aren't flags, thorough commas), added an X length retry, and added friendly gateway errors. X API returned "credits depleted" → added the free "Open in X app" flow (default), a "post on website, then share it on X" option, Open Graph tags on post pages, and made the website post independent of X failures. Share buttons on every take (site + studio). AdSense-ready: privacy policy, ads.txt, consent banner (dormant until publisher ID). Readable /takes/<slug> URLs (old /p links redirect) and Vercel Web Analytics. More news variety: 43 feeds across 6 topics (new: Science & space), max 2 stories per outlet, 24 per night; site header shows X / Instagram / Facebook as icons. Added favicon + iPhone icon from the piano logo; removed the YouTube link from the site header for now. Moved to the custom domain unwiredbrain.com (deleted the old Astro Vercel project). Added post editing and scheduling (website auto-publishes at the set time; X share reminder). Added light/dark theme switch, heavier Chillax weights, post deletion + double-tap guard and removed the duplicate MoneySuperMarket post. Deployed to Vercel with Neon Postgres, studio password login, guarded server actions and an hourly Vercel Schedule for ingest. Switched the feed from Google News to publisher RSS/Atom feeds with images, coverage ranking and clean outlet names; added article images across the studio and site, and branded share cards (OG image + square/wide downloads).
