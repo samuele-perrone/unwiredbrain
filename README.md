@@ -58,6 +58,8 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 
 ### Sam (accounts, dashboards, decisions)
 
+- [ ] **Reclaim `facebook.com/unwiredbrain`** for the Unwired Brain Page (released by mistake on 2026-12-04; Facebook keeps freed usernames in a waiting period; nobody else has it). Retry every day or two; then point the site's Facebook icon back to it (`src/lib/site.ts`, `src/components/SocialLinks.tsx`).
+- [ ] **Connect Facebook & Instagram** from Studio → Settings while acting as your **personal profile** (not switched into the Page), ticking only the Unwired Brain Page. Unwired Brain on Facebook is a (new-style) Page.
 - [ ] **Google AdSense**: apply at adsense.google.com with unwiredbrain.com (better once there are more posts and steady visitors) → send Claude the `ca-pub-…` ID or set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (Production) and redeploy → AdSense → Privacy & messaging → turn on the European regulations message → turn on Auto ads.
 - [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
 - [x] **Pushed to GitHub**: github.com/samuele-perrone/unwiredbrain (remote uses SSH, `git@github.com:samuele-perrone/unwiredbrain.git`, because GitHub doesn't accept passwords over HTTPS). Local folder renamed to `~/Sites/unwiredbrain` (2026-12-04).
