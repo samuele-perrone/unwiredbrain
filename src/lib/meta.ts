@@ -22,7 +22,15 @@ export const metaConfigured = () => Boolean(process.env.META_APP_ID && process.e
 export const metaRedirectUri = () => `${appUrl()}/api/meta/callback`;
 
 export function metaAuthorizeUrl(state: string) {
-  const p = new URLSearchParams({ client_id: process.env.META_APP_ID!, redirect_uri: metaRedirectUri(), state, scope: META_SCOPES, response_type: "code" });
+  // Facebook Login for Business can use a saved "configuration" (META_CONFIG_ID) instead of a scope list.
+  const config = process.env.META_CONFIG_ID?.trim();
+  const p = new URLSearchParams({
+    client_id: process.env.META_APP_ID!,
+    redirect_uri: metaRedirectUri(),
+    state,
+    response_type: "code",
+    ...(config ? { config_id: config, override_default_response_type: "true" } : { scope: META_SCOPES }),
+  });
   return `https://www.facebook.com/${V}/dialog/oauth?${p}`;
 }
 

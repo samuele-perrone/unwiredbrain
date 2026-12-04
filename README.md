@@ -112,7 +112,7 @@ npm run dev                  # http://127.0.0.1:3000 (use 127.0.0.1, not localho
 | `STUDIO_PASSWORD` | Studio login. Required online (studio returns 503 without it); optional locally |
 | `AUTH_SECRET` | Signs the session cookie. Generated and set in Vercel production |
 | `DATABASE_URL` | Neon Postgres (set by the Vercel Marketplace integration). Unset = local JSON file |
-| `META_APP_ID`, `META_APP_SECRET` | Meta developer app for Facebook Page + Instagram posting. Optional `META_GRAPH_VERSION` (default v24.0) |
+| `META_APP_ID`, `META_APP_SECRET` | Meta developer app for Facebook Page + Instagram posting. Optional `META_CONFIG_ID` (Facebook Login for Business configuration, used instead of the scope list) and `META_GRAPH_VERSION` (default v24.0) |
 | `UB_DATA_FILE` | Tests only: JSON fixture to use instead of the database |
 
 ### Deploying (Vercel)
