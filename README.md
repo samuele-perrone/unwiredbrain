@@ -213,6 +213,7 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 - **X API is pay-per-use** (Developer Console → Billing → Credits). With no credits, `POST /2/tweets` fails with "credits depleted". The free path is the X web intent `https://x.com/intent/post?text=…` (`intentUrl()` in `xlen.ts`); it must open inside the user's tap or phones block the popup. Autopilot to X would need paid credits.
 - X length: the studio counts what actually goes to X (the X box, or the comment when it's empty) plus 23 for the link, and blocks posting over 280. Fixes: "Use the first sentences" (`fitForX` trims whole sentences, never rewords) or "✦ Draft a short X version". The website keeps the full take.
 - Drafts: if the X post is over 280 (with the link), `draftPosts` retries once with feedback, then falls back to the comment alone.
+- The studio session cookie is `Secure` only when `APP_URL` is https (WebKit on Linux drops Secure cookies on http://127.0.0.1, which broke CI once).
 - X OAuth cookies are per host, so open the app at the same host as `APP_URL`.
 - `design/` holds large PSD/AI files. Consider Git LFS or ignoring them before pushing to a remote.
 
