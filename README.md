@@ -3,7 +3,7 @@
 A personal newsroom that replaces evening scrolling. Each night you get a short list of the top stories in your topics from around the world. You react to a story with **one line**, and Unwired Brain turns it into posts for the website and your existing Unwired Brain channels (X first, then Instagram, Facebook, Threads, YouTube). Each post credits the original source.
 
 - **Product blueprint (plan + mock screens):** https://claude.ai/artifact/UQbGh2oadchk8RuXopF5Dv
-- **Channels:** X [@UnwiredBrain](https://x.com/UnwiredBrain) · YouTube [@unwired_brain](https://www.youtube.com/@unwired_brain) · Facebook [unwiredbrain](https://www.facebook.com/unwiredbrain/) · Instagram [@unwiredbrain](https://www.instagram.com/unwiredbrain)
+- **Channels:** X [@UnwiredBrain](https://x.com/UnwiredBrain) · YouTube [@unwired_brain](https://www.youtube.com/@unwired_brain) · Facebook [unwiredbrain](https://www.facebook.com/unwiredbrain.profile) · Instagram [@unwiredbrain](https://www.instagram.com/unwiredbrain)
 - **Tagline / bios (set 2026-12-03):** "The news that matters, plus one honest take." Same message on X, Instagram (link in the Links field) and Facebook (100-char Intro). Profile picture: filled piano logo (`design/1x/Logo black.png`).
 - **X developer app:** created 2026-12-03 in the X Developer Console (OAuth 2.0 only, Read and write, Web app; website URL = YouTube channel)
 - **Brand assets:** `design/` (piano-circuit logo, robin logo, Chillax / Bevellier / Bespoke Stencil / Pencerio fonts)

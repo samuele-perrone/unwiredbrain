@@ -7,6 +7,7 @@ test.describe("public website", () => {
     await expect(page.getByRole("link", { name: /Instagram won’t recommend/ }).first()).toBeVisible();
     await expect(page.getByText("This should not be visible yet.")).toHaveCount(0); // scheduled post hidden
     await expect(page.getByRole("link", { name: "Unwired Brain on X" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Unwired Brain on Facebook" })).toHaveAttribute("href", "https://www.facebook.com/unwiredbrain.profile");
     await expect(page.getByRole("button", { name: /Share/ }).first()).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);

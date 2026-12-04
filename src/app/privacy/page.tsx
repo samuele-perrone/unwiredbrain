@@ -33,7 +33,7 @@ export default function PrivacyPage() {
             {CONTACT ? (
               <>You can reach him at <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</>
             ) : (
-              <>You can reach him through the Unwired Brain accounts on <a href="https://x.com/UnwiredBrain">X</a>, <a href="https://www.instagram.com/unwiredbrain">Instagram</a> or <a href="https://www.facebook.com/unwiredbrain/">Facebook</a>.</>
+              <>You can reach him through the Unwired Brain accounts on <a href="https://x.com/UnwiredBrain">X</a>, <a href="https://www.instagram.com/unwiredbrain">Instagram</a> or <a href="https://www.facebook.com/unwiredbrain.profile">Facebook</a>.</>
             )}
           </p>
 
