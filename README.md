@@ -60,7 +60,8 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 
 - [ ] **Google AdSense**: apply at adsense.google.com with unwiredbrain.com (better once there are more posts and steady visitors) → send Claude the `ca-pub-…` ID or set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (Production) and redeploy → AdSense → Privacy & messaging → turn on the European regulations message → turn on Auto ads.
 - [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
-- [ ] **Push to GitHub** (repo github.com/samuele-perrone/unwiredbrain, code committed locally): run `git push -u origin main` from Terminal; optionally connect the repo in Vercel for automatic deploys.
+- [x] **Pushed to GitHub**: github.com/samuele-perrone/unwiredbrain (remote uses SSH, `git@github.com:samuele-perrone/unwiredbrain.git`, because GitHub doesn't accept passwords over HTTPS). Local folder renamed to `~/Sites/unwiredbrain` (2026-12-04).
+- [ ] Optional: connect the GitHub repo in Vercel for automatic deploys on push.
 - [ ] **Meta developer app** for Facebook + Instagram posting: see [Connecting Facebook and Instagram](#connecting-facebook-and-instagram).
 - [ ] Decide: English only, or Italian too?
 - [ ] Decide: should autopilot ever post insults as written, or always hold them?
