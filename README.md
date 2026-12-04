@@ -146,7 +146,7 @@ Scopes requested: `tweet.read tweet.write users.read offline.access`.
 1. Instagram must be a **Business or Creator** account linked to the **Unwired Brain Facebook Page** (Instagram → Settings → Account type and tools / Linked accounts).
 2. https://developers.facebook.com → My Apps → **Create app** → use case **Other** → type **Business**. Name it e.g. "Unwired Brain Studio".
 3. Add products: **Facebook Login for Business** and **Instagram** (API setup with Facebook login).
-4. Facebook Login → Settings → **Valid OAuth Redirect URIs**: `https://unwiredbrain.com/api/meta/callback` (and `http://127.0.0.1:3000/api/meta/callback` for local).
+4. Facebook Login for Business → Settings → **Valid OAuth Redirect URIs**: `https://unwiredbrain.com/api/meta/callback` only. "Enforce HTTPS" is locked on, so an `http://127.0.0.1` entry makes the whole save fail (connect from the live site; local dev shares the same database and connection). Check with the Redirect URI Validator. App settings → Basic also needs App domains `unwiredbrain.com`, privacy URL `https://unwiredbrain.com/privacy` and a category, and saves fail silently if the optional Data Protection Officer section is half-filled.
 5. App settings → Basic: copy **App ID** and **App Secret** → Vercel env `META_APP_ID`, `META_APP_SECRET` (Production) and `.env.local`; redeploy.
 6. Keep the app in **Development** mode: it works for its admins (Sam) without App Review.
 7. Studio → Settings → **Connect Facebook & Instagram** → tick the Unwired Brain Page (and its Instagram) → allow all permissions.
