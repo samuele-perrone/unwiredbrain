@@ -10,7 +10,10 @@ export async function login(formData: FormData) {
   const next = raw.startsWith("/studio") ? raw : "/studio"; // only redirect inside the studio
   if (!passwordMatches(password)) redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
   const { value, maxAge } = await createSession();
-  (await cookies()).set(SESSION_COOKIE, value, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge });
+  // Secure-only when the site is served over HTTPS (production). Browsers like WebKit on Linux drop
+  // Secure cookies on plain http://127.0.0.1, which would break local and CI testing.
+  const secure = (process.env.APP_URL ?? "").startsWith("https://");
+  (await cookies()).set(SESSION_COOKIE, value, { httpOnly: true, secure, sameSite: "lax", path: "/", maxAge });
   redirect(next);
 }
 
