@@ -13,13 +13,14 @@ A personal newsroom that replaces evening scrolling. Each night you get a short 
 
 ---
 
-## Status (2026-12-04)
+## Status (2026-12-05)
 
 **Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
 
 | Area | State |
 |---|---|
 | Tonight feed from publishers' own RSS/Atom/RDF feeds (43 feeds, 6 topics: Markets & crypto, AI & tech, Music & AI, Apps & devices, Science & space, World), 24 stories, alternating topics, max 2 per outlet, ranked by how many outlets cover the same story | ✅ ~5s ingest; all 24 have images |
+| No duplicate news: each story once (same story from several outlets, or one already handled in the last 3 days), one per subject (e.g. Jensen Huang, Strait of Hormuz), shown from the most reliable outlet readable without signing up (`src/lib/sources.ts` tiers; paywalled NYT / Wired / MIT Tech Review / New Scientist / MarketWatch only when nobody else has it) | ✅ tested on live data (1,334 stories). Headline-word matching, so very differently worded write-ups can still both appear (e.g. two bitcoin-crash stories) |
 | Logo: brain mark on the site header, studio, login, fallback tiles, favicon, iPhone icon, OG image and share cards; social avatar PNGs in `public/brand/` | ✅ (avatars still to upload to X / Instagram / Facebook) |
 | Media: article images on cards, story page, website, Posted; branded fallback tile | ✅ |
 | Share cards: auto Open Graph image per website post (X/link previews) + `/api/card/<id>` square 1080 (Instagram) / `?format=wide` | ✅ |
@@ -177,7 +178,8 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 | `src/lib/types.ts` | Data types (Story, Post, VoiceExample, XAuth, DB) |
 | `src/lib/store.ts` | JSON-file store with serialised writes. Replace with Supabase |
 | `src/lib/topics.ts` | Topics and their publisher feeds. Edit here to change topics/sources |
-| `src/lib/ingest.ts` | Parse RSS + Atom (images from media:content / enclosure / inline img), clean outlet names (`OUTLETS` map), dedupe, enrich tonight's stories, coverage ranking, `tonight()`, `doneToday()` |
+| `src/lib/ingest.ts` | Parse RSS + Atom (images from media:content / enclosure / inline img), clean outlet names (`OUTLETS` map), dedupe, enrich tonight's stories, coverage ranking, duplicate and same-subject filtering (`headlineWords`, `sameStory`, `nameWords`, `sameSubject`), `tonight()`, `doneToday()` |
+| `src/lib/sources.ts` | Outlet tiers: reliable + free (3), free specialist (2), unknown / partly paywalled (1), paywall or sign-up (0). Edit here to change which version of a story wins |
 | `src/lib/article.ts` | Fetch an article page → title, source, description, paragraph text (uses undici, see gotchas) |
 | `src/lib/ai.ts` | `cleanComment()` and `draftPosts()` via AI SDK 7 + AI Gateway, with the editorial rules in the system prompts; rule-based fallbacks |
 | `src/lib/x.ts` | X OAuth 2.0 PKCE, token refresh, `postToX(text, quoteTweetId?)` |
@@ -203,6 +205,7 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 - **Supporting facts** come only from the article. Nothing invented. Paraphrase; never copy article text.
 - **Credit the source:** quote the publisher's X post when Sam pastes its link; otherwise append the article link. The website always links the original.
 - **Voice learning:** every posted text is saved as a voice example. Plan: manual → AI drafts + approve → autopilot per topic/platform once edits are small (see blueprint).
+- **No duplicate news** on tonight's list: one version per story and one story per subject, from the most reliable outlet Sam can read without registering.
 - Design: monochrome (brain mark), **robin red = Sam's own words**. Chillax for headings, Roboto Slab for reading, IBM Plex Mono for labels. Phone-first.
 
 ### Gotchas
@@ -249,5 +252,6 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-05.** No more duplicate news: tonight's list shows each story once (headline matching with synonyms like crash/plunge, plus one story per named subject learned from sentence-case headlines), hides other outlets' versions of stories already handled, and picks the most reliable outlet readable without signing up (new `src/lib/sources.ts`), falling back to the next best when an outlet has used its 2 slots. Unit tests + e2e fixture with a BBC/NYT duplicate.
 - **2026-12-04.** Facebook + Instagram "Share to your accounts" panel (Meta Graph API), JPEG share cards; Vitest + Playwright (iPhone 17 Pro, iPad mini, desktop) with axe WCAG 2.2 AA in GitHub CI; AA colour fixes; SEO (sitemap, robots, RSS, canonical, JSON-LD, default OG image, skip link). New logo: the brain mark replaces the piano mark everywhere (header, studio, login, fallback tiles, favicon, iPhone icon, OG + share cards), with a generator for the favicon and 2048px social avatars in `public/brand/`; tests for both.
 - **2026-12-03.** Blueprint artifact created and refined (evening ritual, one-line comments, second opinion, phone-first, existing channels). Prototype scaffolded: Next.js 16.5 + Tailwind 4 + AI SDK 7. Tonight feed from Google News RSS, add by link, Clean with AI, drafts, X OAuth + posting with quote/link credit, public website, voice examples. Local JSON storage. Switched the AI default to free DeepSeek V4 Flash, tightened prompts (no third person, no misattribution, opinions aren't flags, thorough commas), added an X length retry, and added friendly gateway errors. X API returned "credits depleted" → added the free "Open in X app" flow (default), a "post on website, then share it on X" option, Open Graph tags on post pages, and made the website post independent of X failures. Share buttons on every take (site + studio). AdSense-ready: privacy policy, ads.txt, consent banner (dormant until publisher ID). Readable /takes/<slug> URLs (old /p links redirect) and Vercel Web Analytics. More news variety: 43 feeds across 6 topics (new: Science & space), max 2 stories per outlet, 24 per night; site header shows X / Instagram / Facebook as icons. Added favicon + iPhone icon from the piano logo; removed the YouTube link from the site header for now. Moved to the custom domain unwiredbrain.com (deleted the old Astro Vercel project). Added post editing and scheduling (website auto-publishes at the set time; X share reminder). Added light/dark theme switch, heavier Chillax weights, post deletion + double-tap guard and removed the duplicate MoneySuperMarket post. Deployed to Vercel with Neon Postgres, studio password login, guarded server actions and an hourly Vercel Schedule for ingest. Switched the feed from Google News to publisher RSS/Atom feeds with images, coverage ranking and clean outlet names; added article images across the studio and site, and branded share cards (OG image + square/wide downloads).

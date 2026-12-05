@@ -22,6 +22,10 @@ test.describe("studio", () => {
     await expect(page.getByRole("link", { name: "Comment" }).first()).toBeVisible();
     await expectNoHorizontalScroll(page);
     await expectAccessible(page);
+    // Each story once, from the most reliable free outlet: the fixture's tram strike runs on BBC News and the NYT.
+    await expect(page.getByText(/Lisbon tram strike/)).toHaveCount(1);
+    await expect(page.getByText("The New York Times")).toHaveCount(0);
+    await expect(page.getByText(/Sample:/)).toHaveCount(11);
 
     await page.getByRole("link", { name: "Comment" }).first().click();
     await expect(page).toHaveURL(/\/studio\/story\/sample-.+-[a-z0-9]{4}$/);

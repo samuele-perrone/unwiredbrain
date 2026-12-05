@@ -3,7 +3,7 @@
     {
       "id": "st00-fixture",
       "url": "https://example.com/story-0",
-      "title": "Sample markets headline number 0 about something new",
+      "title": "Sample: bitcoin miners move rigs to Iceland geothermal plants",
       "source": "CoinDesk",
       "topic": "markets",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -14,7 +14,7 @@
     {
       "id": "st01-fixture",
       "url": "https://example.com/story-1",
-      "title": "Sample ai headline number 1 about something new",
+      "title": "Sample: chatbot startup raises seed round for tutoring tool",
       "source": "The Verge",
       "topic": "ai",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -25,7 +25,7 @@
     {
       "id": "st02-fixture",
       "url": "https://example.com/story-2",
-      "title": "Sample music headline number 2 about something new",
+      "title": "Sample: jazz label reissues lost Coltrane session tapes",
       "source": "Billboard",
       "topic": "music",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -36,7 +36,7 @@
     {
       "id": "st03-fixture",
       "url": "https://example.com/story-3",
-      "title": "Sample apps headline number 3 about something new",
+      "title": "Sample: calendar app adds widgets for lock screen",
       "source": "9to5Mac",
       "topic": "apps",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -47,7 +47,7 @@
     {
       "id": "st04-fixture",
       "url": "https://example.com/story-4",
-      "title": "Sample science headline number 4 about something new",
+      "title": "Sample: telescope spots water vapour around distant exoplanet",
       "source": "New Scientist",
       "topic": "science",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -58,7 +58,7 @@
     {
       "id": "st05-fixture",
       "url": "https://example.com/story-5",
-      "title": "Sample world headline number 5 about something new",
+      "title": "Sample: Lisbon tram strike halts city transport for weekend",
       "source": "BBC News",
       "topic": "world",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -69,7 +69,7 @@
     {
       "id": "st06-fixture",
       "url": "https://example.com/story-6",
-      "title": "Sample markets headline number 6 about something new",
+      "title": "Sample: stablecoin issuer publishes first audited reserve report",
       "source": "CoinDesk",
       "topic": "markets",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -80,7 +80,7 @@
     {
       "id": "st07-fixture",
       "url": "https://example.com/story-7",
-      "title": "Sample ai headline number 7 about something new",
+      "title": "Sample: robot vacuum maker recalls units over battery fires",
       "source": "The Verge",
       "topic": "ai",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -91,7 +91,7 @@
     {
       "id": "st08-fixture",
       "url": "https://example.com/story-8",
-      "title": "Sample music headline number 8 about something new",
+      "title": "Sample: festival organisers confirm headliners for summer lineup",
       "source": "Billboard",
       "topic": "music",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -102,7 +102,7 @@
     {
       "id": "st09-fixture",
       "url": "https://example.com/story-9",
-      "title": "Sample apps headline number 9 about something new",
+      "title": "Sample: photo editor brings offline mode to tablets",
       "source": "9to5Mac",
       "topic": "apps",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -113,7 +113,7 @@
     {
       "id": "st10-fixture",
       "url": "https://example.com/story-10",
-      "title": "Sample science headline number 10 about something new",
+      "title": "Sample: deep sea expedition finds new octopus species",
       "source": "New Scientist",
       "topic": "science",
       "summary": "A short summary of the story so the card has some text to show.",
@@ -123,9 +123,9 @@
     },
     {
       "id": "st11-fixture",
-      "url": "https://example.com/story-11",
-      "title": "Sample world headline number 11 about something new",
-      "source": "BBC News",
+      "url": "https://example.com/story-11-nyt",
+      "title": "Sample: Lisbon tram strike halts transport across city for weekend",
+      "source": "The New York Times",
       "topic": "world",
       "summary": "A short summary of the story so the card has some text to show.",
       "publishedAt": "2026-12-03T11:00:00.000Z",
@@ -150,8 +150,8 @@
       "storyId": "st99-posted",
       "platform": "site",
       "slug": "instagram-wont-recommend-unlabelled-ai",
-      "headline": "Instagram won\u2019t recommend unlabelled AI",
-      "text": "Instagram says realistic AI images and videos without a label won\u2019t be recommended.",
+      "headline": "Instagram won’t recommend unlabelled AI",
+      "text": "Instagram says realistic AI images and videos without a label won’t be recommended.",
       "comment": "This is great news! Platforms should push authentic content over AI.",
       "postedAt": "2026-12-03T10:00:00.000Z"
     },

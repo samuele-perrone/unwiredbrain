@@ -3,6 +3,7 @@ import { XMLParser } from "fast-xml-parser";
 import { TOPICS } from "./topics";
 import { fetchArticle, stripTags } from "./article";
 import { newId, readDB, updateDB } from "./store";
+import { sourceTier } from "./sources";
 import type { Story, TopicId } from "./types";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
@@ -173,38 +174,111 @@ async function enrichTonight() {
   });
 }
 
-const STOP = new Set("the a an and or of to in on for with at by from as is are was be has have it its this that after over new says say will into about than more how why what who".split(" "));
-const words = (t: string) => new Set(t.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)));
+// Words that say nothing about which story a headline is about.
+const STOP = new Set(
+  ("the a an and or of to in on for with at by from as is are was be has have had it its this that after over new says say said will into about " +
+    "than more how why what who watch live latest news update updates video here now just get gets got first year years week day daily today " +
+    "announce announces announced tour album single song songs release releases stream ranked deal deals off biggest stories report reports " +
+    "reportedly could would may might can not but all you your out back everything know").split(" "),
+);
+// Words outlets swap for one another ("Bitcoin crashes" / "Bitcoin plunges").
+const SAME: Record<string, string> = Object.fromEntries([
+  ..."crash crashe plunge sink sank tumble slump dive drop fall dip slide".split(" ").map((w) => [w, "fall"]),
+  ..."soar surge jump rally climb rise spike".split(" ").map((w) => [w, "rise"]),
+  ..."name appoint pick".split(" ").map((w) => [w, "name"]),
+  ..."kill die dead".split(" ").map((w) => [w, "kill"]),
+]);
+const stem = (w: string) => {
+  const s = w.length > 4 && w.endsWith("ies") ? w.slice(0, -3) + "y" : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
+  return SAME[s] ?? s;
+};
 
-/** How many other outlets ran a story with a similar headline: a rough "most talked about" signal. */
-function coverage(s: Story, all: Story[]): number {
-  const w = words(s.title);
-  return all.filter((o) => o !== s && o.source !== s.source && [...words(o.title)].filter((x) => w.has(x)).length >= 3).length;
+/** The words that identify a story: lowercase, no possessives, entities, years or filler, light plural stemming. */
+export function headlineWords(title: string): Set<string> {
+  const t = title.toLowerCase().replace(/&#?[0-9a-z]+;/g, " ").replace(/[’']s\b/g, "").replace(/[^a-z0-9 ]/g, " ");
+  return new Set(t.split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w) && !/^20\d\d$/.test(w)).map(stem));
 }
 
-/** Tonight's list: up to 24 unread stories, alternating topics, most-covered then newest, max 2 per outlet. */
+/** Two headlines are the same story when they share 3+ telling words, covering at least half of the shorter one. */
+export function sameStory(a: Set<string>, b: Set<string>): boolean {
+  let shared = 0;
+  for (const w of a) if (b.has(w)) shared++;
+  return shared >= 3 && shared / Math.min(a.size, b.size) >= 0.5;
+}
+
+// Names too broad to say two headlines are about the same story.
+const BROAD = new Set(
+  ("trump us usa uk eu un ceo president senate congress white house china chinese russia russian ukraine israel gaza europe european " +
+    "america american apple google iphone android samsung galaxy amazon microsoft meta openai music bitcoin crypto").split(" "),
+);
+const rawWords = (title: string) => title.replace(/&#?[0-9a-z]+;/gi, " ").replace(/[’']s\b/g, "").match(/[A-Za-z][A-Za-z0-9-]*/g) ?? [];
+const isTitleCase = (ws: string[]) => ws.length > 3 && ws.filter((w) => /^[A-Z]/.test(w)).length / ws.length > 0.6;
+
+/**
+ * Proper names in the pool (people, places, companies): words that sentence-case headlines capitalise mid-title
+ * and never write in lowercase. Title Case headlines are ignored, since they capitalise everything.
+ */
+export function nameWords(titles: string[]): Set<string> {
+  const upper = new Set<string>();
+  const lower = new Set<string>();
+  for (const t of titles) {
+    const ws = rawWords(t);
+    if (isTitleCase(ws)) continue;
+    ws.slice(1).forEach((w) => (/^[A-Z]/.test(w) ? upper : lower).add(stem(w.toLowerCase())));
+  }
+  return new Set([...upper].filter((w) => !lower.has(w) && !BROAD.has(w) && w.length > 2 && !STOP.has(w)));
+}
+
+/** Same subject: two headlines share 2+ specific names, e.g. "Jensen Huang" or "Strait of Hormuz". */
+export function sameSubject(a: Set<string>, b: Set<string>, names: Set<string>): boolean {
+  let shared = 0;
+  for (const w of a) if (names.has(w) && b.has(w)) shared++;
+  return shared >= 2;
+}
+
+/**
+ * Tonight's list: up to 24 unread stories, alternating topics, most-covered then most reliable then newest, max 2 per outlet,
+ * and each story only once, from the most reliable outlet you can read without signing up: other outlets' versions of a picked story, or of one handled in the last 3 days, are left out,
+ * and so are further stories on a subject already on the list.
+ */
 export function tonight(stories: Story[], limit = 24, perOutlet = 2): Story[] {
   const fresh = stories.filter((s) => s.status === "new");
+  const words = new Map(stories.map((s) => [s, headlineWords(s.title)]));
+  const since = Date.now() - 3 * 864e5;
+  const names = nameWords(stories.map((s) => s.title));
+  const handled = stories.filter((s) => s.status !== "new" && Date.parse(s.addedAt) > since).map((s) => words.get(s)!);
+  // How many other outlets ran the same story: a rough "most talked about" signal.
+  const coverage = new Map(
+    fresh.map((s) => [s, fresh.filter((o) => o !== s && o.source !== s.source && sameStory(words.get(s)!, words.get(o)!)).length]),
+  );
+  // Of several versions of a story, keep the most reliable free one (then one with an image).
+  const quality = (s: Story) => sourceTier(s.source) * 2 + Number(!!s.image);
   const scored = fresh
-    .map((s) => ({ s, c: coverage(s, fresh) }))
-    .sort((a, b) => b.c - a.c || b.s.publishedAt.localeCompare(a.s.publishedAt))
-    .map((x) => x.s);
+    .filter((s) => !handled.some((h) => sameStory(words.get(s)!, h)))
+    .sort((a, b) => coverage.get(b)! - coverage.get(a)! || quality(b) - quality(a) || b.publishedAt.localeCompare(a.publishedAt));
   const byTopic = TOPICS.map((t) => scored.filter((s) => s.topic === t.id));
   const perSource = new Map<string, number>();
   const cursor = byTopic.map(() => 0);
   const out: Story[] = [];
+  const covered: Set<string>[] = []; // every version of the stories on the list, so a reworded copy can't sneak in later
+  const onList = (s: Story) =>
+    out.some((o) => sameSubject(words.get(s)!, words.get(o)!, names)) || covered.some((w) => sameStory(words.get(s)!, w));
   let progressed = true;
   while (out.length < limit && progressed) {
     progressed = false;
     byTopic.forEach((list, ti) => {
       if (out.length >= limit) return;
-      // next story in this topic whose outlet hasn't hit its cap
+      // next story in this topic that isn't on the list yet, in its best version from an outlet that hasn't hit its cap
       while (cursor[ti] < list.length) {
         const s = list[cursor[ti]++];
-        const n = perSource.get(s.source) ?? 0;
-        if (n >= perOutlet) continue;
-        perSource.set(s.source, n + 1);
-        out.push(s);
+        if (onList(s)) continue;
+        const versions = [s, ...scored.filter((o) => o !== s && sameStory(words.get(s)!, words.get(o)!))]
+          .sort((a, b) => quality(b) - quality(a) || b.publishedAt.localeCompare(a.publishedAt));
+        const pick = versions.find((v) => (perSource.get(v.source) ?? 0) < perOutlet && !onList(v));
+        if (!pick) continue;
+        perSource.set(pick.source, (perSource.get(pick.source) ?? 0) + 1);
+        out.push(pick);
+        covered.push(...versions.map((v) => words.get(v)!));
         progressed = true;
         break;
       }
