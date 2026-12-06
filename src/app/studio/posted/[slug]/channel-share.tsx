@@ -1,184 +1,171 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { recordXFromPost, shareToChannels } from "../../actions";
-import { intentUrl, trimForX as fitX, xLength } from "@/lib/xlen";
+import { recordShare } from "../../actions";
+import { ACCOUNTS, facebookShareUrl, instagramCaption, xShareUrl, type SharePlatform } from "@/lib/share";
+import { trimForX, xLength } from "@/lib/xlen";
 
 export interface PastShare {
-  platform: "x" | "facebook" | "instagram";
+  platform: SharePlatform;
   url?: string;
   ago: string;
 }
 
 interface Props {
   postId: string;
-  shareUrl: string;
+  takeUrl: string;
   cardUrl: string;
   headline: string;
   comment: string;
   source: string;
-  meta: { pageName: string; igUsername?: string } | null;
   past: PastShare[];
+  /** The next story picked on the News list, when Sam is writing several in a row. */
+  next?: { href: string; left: number };
 }
 
-const LABEL = { x: "X", facebook: "Facebook", instagram: "Instagram" } as const;
+const noSubscribe = () => () => {};
+const canShareImages = () => !!navigator.canShare?.({ files: [new File([""], "card.jpg", { type: "image/jpeg" })] });
 
-function Past({ items }: { items: PastShare[] }) {
-  if (!items.length) return null;
-  return (
-    <span className="font-mono text-xs text-ok">
-      shared {items[0].ago}
-      {items[0].url && (
-        <a href={items[0].url} target="_blank" rel="noopener noreferrer" className="ml-1 underline">
-          open ↗
-        </a>
-      )}
-    </span>
-  );
-}
-
-/** Share an already-published take to Sam's connected accounts, with per-platform text. */
-export function ChannelShare({ postId, shareUrl, cardUrl, headline, comment, source, meta, past }: Props) {
+/**
+ * After posting to unwiredbrain.com: share the take on Unwired Brain's X, Facebook and Instagram by hand.
+ * Each button opens the platform with the text or card ready; "Mark as shared" keeps track.
+ */
+export function ChannelShare({ postId, takeUrl, cardUrl, headline, comment, source, past, next }: Props) {
+  const [x, setX] = useState(trimForX(comment, 255));
   const [fb, setFb] = useState(comment);
-  const [ig, setIg] = useState(`${comment}\n\n${headline}${source ? ` (via ${source})` : ""}\nFull story and source: link in bio.`);
-  const [x, setX] = useState(fitX(comment));
-  const [pick, setPick] = useState({ facebook: Boolean(meta), instagram: Boolean(meta?.igUsername) });
-  const [xOpened, setXOpened] = useState(false);
-  const [result, setResult] = useState<{ platform: string; ok: boolean; text: string; url?: string }[]>([]);
+  const [ig, setIg] = useState(instagramCaption(comment, headline, source));
+  const [copied, setCopied] = useState<SharePlatform | null>(null);
+  // The phone's share sheet can hand the card straight to the Instagram app (false while rendering on the server).
+  const canShareFiles = useSyncExternalStore(noSubscribe, canShareImages, () => false);
+  const [note, setNote] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const xFull = `${x.trim()}\n\n${shareUrl}`;
+  const xFull = `${x.trim()}\n\n${takeUrl}`;
   const xTooLong = xLength(xFull) > 280;
-  const done = (p: PastShare["platform"]) => past.filter((s) => s.platform === p);
+  const shared = (p: SharePlatform) => past.find((s) => s.platform === p);
 
-  const postMeta = () =>
+  const copy = async (p: SharePlatform, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(p);
+      setTimeout(() => setCopied((c) => (c === p ? null : c)), 2500);
+    } catch {
+      setNote("Couldn't copy automatically. Select the text and copy it.");
+    }
+  };
+
+  const shareCard = async () => {
+    try {
+      const blob = await (await fetch(`${cardUrl}?type=jpg`)).blob();
+      const file = new File([blob], "unwired-brain.jpg", { type: "image/jpeg" });
+      await navigator.clipboard?.writeText(ig).catch(() => {});
+      await navigator.share({ files: [file], text: ig });
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setNote("Sharing the card didn't work. Save it below and post it from the Instagram app.");
+    }
+  };
+
+  const mark = (p: SharePlatform, text: string) =>
     start(async () => {
-      const r = await shareToChannels(postId, {
-        ...(pick.facebook ? { facebook: { message: fb } } : {}),
-        ...(pick.instagram ? { instagram: { caption: ig } } : {}),
-      });
-      if (!r.ok) return setResult([{ platform: "", ok: false, text: r.error }]);
-      const rows: typeof result = [];
-      for (const p of ["facebook", "instagram"] as const) {
-        const v = r.data[p];
-        if (!v) continue;
-        rows.push(v.url ? { platform: p, ok: true, text: `Posted to ${LABEL[p]}.`, url: v.url } : { platform: p, ok: false, text: `${LABEL[p]}: ${v.error}` });
-      }
-      setResult(rows);
+      const r = await recordShare(postId, p, text);
+      if (!r.ok) setNote(r.error);
       router.refresh();
     });
+
+  const done = (p: SharePlatform, text: string) => {
+    const s = shared(p);
+    return s ? (
+      <span className="font-mono text-xs text-ok">✓ shared {s.ago}</span>
+    ) : (
+      <button className="btn btn-ghost !py-1.5 text-sm" disabled={pending} onClick={() => mark(p, text)}>
+        Mark as shared
+      </button>
+    );
+  };
+
+  const head = (p: SharePlatform) => (
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h3 className="font-display font-semibold">
+        {ACCOUNTS[p].label}{" "}
+        <a href={ACCOUNTS[p].profile} target="_blank" rel="noopener noreferrer" className="font-mono text-xs font-normal text-ink3 underline">
+          {ACCOUNTS[p].handle} ↗
+        </a>
+      </h3>
+      {done(p, p === "x" ? xFull : p === "facebook" ? fb : ig)}
+    </div>
+  );
 
   return (
     <section id="share" className="rounded-2xl border border-line bg-paper p-4 flex flex-col gap-5">
       <div>
-        <h2 className="font-display text-lg font-semibold">Share to your accounts</h2>
-        <p className="text-sm text-ink2">Each platform gets its own text. Facebook and Instagram post directly; X opens with your post ready.</p>
+        <h2 className="font-display text-lg font-semibold">Share it on your accounts</h2>
+        <p className="text-sm text-ink2">
+          It&apos;s live on{" "}
+          <a href={takeUrl} target="_blank" rel="noopener noreferrer" className="underline">
+            unwiredbrain.com
+          </a>
+          . Each button opens the app with your post ready: make sure you&apos;re posting as Unwired Brain, then tap Post.
+        </p>
       </div>
 
-      {!meta && (
-        <p className="rounded-xl bg-wash p-3 text-sm">
-          Facebook and Instagram aren&apos;t connected. <Link href="/studio/settings" className="underline">Connect them in Settings</Link>.
-        </p>
-      )}
+      {/* X */}
+      <div className="flex flex-col gap-2">
+        {head("x")}
+        <textarea aria-label="X post" className="field min-h-20 text-sm" value={x} onChange={(e) => setX(e.target.value)} />
+        <div className="flex flex-wrap items-center gap-2">
+          <a className={`btn btn-red ${xTooLong ? "pointer-events-none opacity-50" : ""}`} href={xShareUrl(x, takeUrl)} target="_blank" rel="noopener noreferrer" aria-disabled={xTooLong}>
+            Post on X
+          </a>
+          <span className={`font-mono text-xs ${xTooLong ? "text-take" : "text-ink3"}`}>{xLength(xFull)}/280 incl. link</span>
+        </div>
+      </div>
 
       {/* Facebook */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-2">
-          <label className="flex items-center gap-2 font-display font-semibold">
-            <input type="checkbox" className="w-4 h-4 accent-[var(--ink)]" checked={pick.facebook} disabled={!meta} onChange={(e) => setPick((p) => ({ ...p, facebook: e.target.checked }))} />
-            Facebook {meta && <span className="font-mono text-xs font-normal text-ink3">{meta.pageName}</span>}
-          </label>
-          <Past items={done("facebook")} />
+      <div className="flex flex-col gap-2 border-t border-line pt-4">
+        {head("facebook")}
+        <textarea aria-label="Facebook post" className="field min-h-20 text-sm" value={fb} onChange={(e) => setFb(e.target.value)} />
+        <div className="flex flex-wrap gap-2">
+          <button className="btn btn-ghost" onClick={() => copy("facebook", fb)}>{copied === "facebook" ? "✓ Copied" : "Copy text"}</button>
+          <a className="btn btn-red" href={facebookShareUrl(takeUrl)} target="_blank" rel="noopener noreferrer" onClick={() => copy("facebook", fb)}>
+            Share on Facebook
+          </a>
         </div>
-        <textarea aria-label="Facebook post" className="field min-h-20 text-sm" value={fb} onChange={(e) => setFb(e.target.value)} disabled={!meta} />
-        <p className="text-xs text-ink3">The link to your take is attached, so Facebook shows your share card.</p>
+        <p className="text-xs text-ink3">Facebook opens with your take&apos;s card attached. The text is copied: paste it above the link, and post to the Unwired Brain page.</p>
       </div>
 
       {/* Instagram */}
       <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <label className="flex items-center gap-2 font-display font-semibold">
-            <input
-              type="checkbox"
-              className="w-4 h-4 accent-[var(--ink)]"
-              checked={pick.instagram}
-              disabled={!meta?.igUsername}
-              onChange={(e) => setPick((p) => ({ ...p, instagram: e.target.checked }))}
-            />
-            Instagram {meta?.igUsername && <span className="font-mono text-xs font-normal text-ink3">@{meta.igUsername}</span>}
-          </label>
-          <Past items={done("instagram")} />
-        </div>
+        {head("instagram")}
         <div className="grid grid-cols-[96px_1fr] gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={cardUrl} alt="Square share card that will be posted" className="aspect-square w-24 rounded-lg border border-line object-cover" />
-          <textarea aria-label="Instagram caption" className="field min-h-24 text-sm" value={ig} onChange={(e) => setIg(e.target.value)} disabled={!meta?.igUsername} />
+          <img src={cardUrl} alt="Square share card for Instagram" className="aspect-square w-24 rounded-lg border border-line object-cover" />
+          <textarea aria-label="Instagram caption" className="field min-h-24 text-sm" value={ig} onChange={(e) => setIg(e.target.value)} />
         </div>
-        {meta && !meta.igUsername && <p className="text-xs text-warn">No Instagram account is linked to the Facebook Page yet.</p>}
-      </div>
-
-      {meta && (pick.facebook || pick.instagram) && (
-        <button className="btn self-start" onClick={postMeta} disabled={pending}>
-          {pending ? "Posting…" : `Post to ${[pick.facebook && "Facebook", pick.instagram && "Instagram"].filter(Boolean).join(" + ")}`}
-        </button>
-      )}
-
-      {result.length > 0 && (
-        <div className="flex flex-col gap-1 text-sm" role="status">
-          {result.map((r, i) => (
-            <p key={i} className={r.ok ? "text-ok" : "text-take"}>
-              {r.text}
-              {r.url && (
-                <a href={r.url} target="_blank" rel="noopener noreferrer" className="ml-2 underline">
-                  Open ↗
-                </a>
-              )}
-            </p>
-          ))}
-        </div>
-      )}
-
-      {/* X */}
-      <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="font-display font-semibold">X</span>
-          <span className="flex items-center gap-3">
-            <Past items={done("x")} />
-            <span className={`font-mono text-xs ${xTooLong ? "text-take" : "text-ink3"}`}>{xLength(xFull)}/280</span>
-          </span>
-        </div>
-        <textarea aria-label="X post" className="field min-h-20 text-sm" value={x} onChange={(e) => setX(e.target.value)} />
         <div className="flex flex-wrap gap-2">
-          <button
-            className="btn btn-red"
-            disabled={xTooLong}
-            onClick={() => {
-              window.open(intentUrl(xFull), "_blank", "noopener");
-              setXOpened(true);
-            }}
-          >
-            Open in X
-          </button>
-          {xOpened && (
-            <button
-              className="btn"
-              disabled={pending}
-              onClick={() =>
-                start(async () => {
-                  await recordXFromPost(postId, xFull);
-                  setXOpened(false);
-                  router.refresh();
-                })
-              }
-            >
-              Done, I posted it
-            </button>
+          <button className="btn btn-ghost" onClick={() => copy("instagram", ig)}>{copied === "instagram" ? "✓ Copied" : "Copy caption"}</button>
+          {canShareFiles ? (
+            <button className="btn btn-red" onClick={shareCard}>Share card to Instagram</button>
+          ) : (
+            <a className="btn btn-red" href={`${cardUrl}?type=jpg`} download="unwired-brain.jpg">Save card</a>
           )}
         </div>
+        <p className="text-xs text-ink3">
+          {canShareFiles
+            ? "Your phone's share sheet opens with the card: pick Instagram. The caption is copied, so paste it there."
+            : "Instagram has no web share link: save the card, copy the caption, and post both from the Instagram app."}
+        </p>
       </div>
+
+      {note && <p className="text-sm text-take" role="status">{note}</p>}
+
+      {next && (
+        <Link href={next.href} className="btn w-full !py-3">
+          Next story ({next.left} left) →
+        </Link>
+      )}
     </section>
   );
 }

@@ -23,7 +23,7 @@ export default async function PostedPage() {
       </div>
       <DueShares items={due} />
       {posts.length === 0 ? (
-        <p className="text-ink2">Nothing posted yet. Comment on a story from Tonight.</p>
+        <p className="text-ink2">Nothing posted yet. Pick a story from the News tab and write about it.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {posts.map((p) => (

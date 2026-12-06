@@ -413,6 +413,24 @@ export async function shareToChannels(postId: string, input: ChannelShareInput):
   }
 }
 
+/** Sam shared a take by hand on X, Facebook or Instagram: record it against the website post so the share page shows it. */
+export async function recordShare(postId: string, platform: "x" | "facebook" | "instagram", text: string): Promise<Result<null>> {
+  try {
+    await requireStudio();
+    await updateDB((db) => {
+      const post = db.posts.find((p) => p.id === postId);
+      if (!post) throw new Error("Post not found.");
+      const now = new Date().toISOString();
+      db.posts.push({ id: newId(), storyId: post.storyId, platform, text, comment: post.comment, postedAt: now, sharedFrom: post.id });
+      if (text.trim()) db.voice.push({ comment: post.comment, platform, final: text.replace(/\s*https?:\/\/\S+\s*$/, "").trim(), savedAt: now });
+    });
+    revalidatePath("/studio/posted");
+    return { ok: true, data: null };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 /** Sam posted a take on X through the X app (free path): record it against the website post. */
 export async function recordXFromPost(postId: string, text: string): Promise<Result<null>> {
   try {

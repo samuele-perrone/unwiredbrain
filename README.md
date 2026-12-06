@@ -1,6 +1,6 @@
 # Unwired Brain
 
-A personal newsroom that replaces evening scrolling. Each night you get a short list of the top stories in your topics from around the world. You react to a story with **one line**, and Unwired Brain turns it into posts for the website and your existing Unwired Brain channels (X first, then Instagram, Facebook, Threads, YouTube). Each post credits the original source.
+A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours the studio fetches the latest news from every kind of category (UK, politics, world, business, tech, apps, science, health, sport, film & TV, music), without duplicates. Sam picks one story or selects several, writes his opinion on each and posts it to **unwiredbrain.com**. After each post, the studio gives one-tap buttons to share it on Unwired Brain's X, Facebook and Instagram. Sharing is done by hand, not automatically. Each post credits the original source.
 
 - **Product blueprint (plan + mock screens):** https://claude.ai/artifact/UQbGh2oadchk8RuXopF5Dv
 - **Channels:** X [@UnwiredBrain](https://x.com/UnwiredBrain) · YouTube [@unwired_brain](https://www.youtube.com/@unwired_brain) · Facebook [unwiredbrain](https://www.facebook.com/unwiredbrain.profile) · Instagram [@unwiredbrain](https://www.instagram.com/unwiredbrain)
@@ -13,13 +13,16 @@ A personal newsroom that replaces evening scrolling. Each night you get a short 
 
 ---
 
-## Status (2026-12-05)
+## Status (2026-12-06)
 
 **Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
 
 | Area | State |
 |---|---|
-| Tonight feed from publishers' own RSS/Atom/RDF feeds (43 feeds, 6 topics: Markets & crypto, AI & tech, Music & AI, Apps & devices, Science & space, World), 24 stories, alternating topics, max 2 per outlet, ranked by how many outlets cover the same story | ✅ ~5s ingest; all 24 have images |
+| **News list** (studio home, "Latest news"): publishers' own RSS/Atom/RDF feeds, **70 feeds in 11 categories** (UK, Politics, World, Business & markets, AI & tech, Apps & devices, Science & environment, Health, Sport, Film & TV, Music). Fetched **every 6 hours** (Vercel Schedule `0 */6 * * *`, Europe/London) or with "Fetch latest". 40 stories, alternating categories, max 2 per outlet, newest 36 hours first; category chips (`?topic=`) show up to 30 of one category (max 4 per outlet) | ✅ real ingest 2026-12-06: 677 stories in ~5s, list built in ~50ms, 39/40 with images |
+| **Pick and write**: tap Write on a story, or tick Select on several and "Write all N" → the story pages open one after another (`?queue=slug,slug`, "Skip to next"). The editor only posts to unwiredbrain.com (opinion, Clean with AI, optional headline/context, now or scheduled) | ✅ |
+| **Share by hand after posting**: posting opens the post's share page (`/studio/posted/<slug>#share`): **X** opens X's compose screen with the opinion + take link; **Facebook** opens Facebook's share dialog for the take (text copied to paste); **Instagram** shares the square card through the phone's share sheet (caption copied) or saves it on desktop. Each shows the Unwired Brain account link and "Mark as shared" (`recordShare`). Then "Next story" when writing several | ✅ (the old automatic Facebook/Instagram posting via the Meta API is no longer in the UI; code kept in `src/lib/meta.ts` + Settings) |
+| **UK first** (2026-12-05): UK feeds (BBC UK, Sky News UK, Guardian UK news + UK business) mark stories `uk`; headlines about the UK (places, Parliament, parties, NHS, Bank of England, BBC…) count too. UK stories rank as if 6 more outlets covered them (`UK_BOOST` in `ingest.ts`), so only the biggest world stories beat them; UK outlets win ties between equally reliable versions. Also added City A.M., Sky business, The Register, TechRadar, Guardian music; streaming "how to watch" guides are dropped | ✅ real ingest: 13 of 24 tonight were UK stories |
 | No duplicate news: each story once (same story from several outlets, or one already handled in the last 3 days), one per subject (e.g. Jensen Huang, Strait of Hormuz), shown from the most reliable outlet readable without signing up (`src/lib/sources.ts` tiers; paywalled NYT / Wired / MIT Tech Review / New Scientist / MarketWatch only when nobody else has it) | ✅ tested on live data (1,334 stories). Headline-word matching, so very differently worded write-ups can still both appear (e.g. two bitcoin-crash stories) |
 | Logo: brain mark on the site header, studio, login, fallback tiles, favicon, iPhone icon, OG image and share cards; social avatar PNGs in `public/brand/` | ✅ (avatars still to upload to X / Instagram / Facebook) |
 | Media: article images on cards, story page, website, Posted; branded fallback tile | ✅ |
@@ -61,15 +64,16 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 
 ### Sam (accounts, dashboards, decisions)
 
-- [ ] **Reclaim `facebook.com/unwiredbrain`** for the Unwired Brain Page (released by mistake on 2026-12-04; Facebook keeps freed usernames in a waiting period; nobody else has it). Retry every day or two; then point the site's Facebook icon back to it (`src/lib/site.ts`, `src/components/SocialLinks.tsx`).
+- [ ] **Reclaim `facebook.com/unwiredbrain`** for the Unwired Brain Page (released by mistake on 2026-12-04; Facebook keeps freed usernames in a waiting period; nobody else has it). "Report a problem" sent to Facebook on 2026-12-06. Retry every day or two until ~2026-12-18; if still blocked, try Meta Verified support chat; then point the site's Facebook icon back to it (`src/lib/site.ts`, `src/components/SocialLinks.tsx`).
 - [ ] **Upload the new brain-mark avatar** (`public/brand/unwired-brain-avatar-black.png`) to X, Instagram and Facebook (and YouTube when it's back).
-- [ ] **Connect Facebook & Instagram** from Studio → Settings while acting as your **personal profile** (not switched into the Page), ticking only the Unwired Brain Page. Unwired Brain on Facebook is a (new-style) Page.
+- [ ] ~~Connect Facebook & Instagram~~ Not needed for now (2026-12-06: sharing is manual). Only if automatic posting comes back: connect from Studio → Settings while acting as your **personal profile** (not switched into the Page), ticking only the Unwired Brain Page. Unwired Brain on Facebook is a (new-style) Page.
 - [ ] **Google AdSense**: apply at adsense.google.com with unwiredbrain.com (better once there are more posts and steady visitors) → send Claude the `ca-pub-…` ID or set `NEXT_PUBLIC_ADSENSE_CLIENT` in Vercel (Production) and redeploy → AdSense → Privacy & messaging → turn on the European regulations message → turn on Auto ads.
 - [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
 - [x] **Pushed to GitHub**: github.com/samuele-perrone/unwiredbrain (remote uses SSH, `git@github.com:samuele-perrone/unwiredbrain.git`, because GitHub doesn't accept passwords over HTTPS). Local folder renamed to `~/Sites/unwiredbrain` (2026-12-04).
 - [ ] Optional: connect the GitHub repo in Vercel for automatic deploys on push.
-- [ ] **Meta developer app** for Facebook + Instagram posting: see [Connecting Facebook and Instagram](#connecting-facebook-and-instagram).
+- [ ] ~~Meta developer app~~ Not needed while sharing is manual (2026-12-06). For later automatic posting: see [Connecting Facebook and Instagram](#connecting-facebook-and-instagram).
 - [ ] Decide: English only, or Italian too?
+- [ ] Try the new flow on the phone: pick → write → post → share on X / Facebook / Instagram, and say which categories to add or drop.
 - [ ] Decide: should autopilot ever post insults as written, or always hold them?
 
 ### Build (Claude)
@@ -80,13 +84,13 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 - [ ] **YouTube**: weekly video/Short from the week's best takes (no API for community posts). YouTube link is hidden from the header for now.
 - [ ] Share cards: option to leave out the publisher's photo.
 - [ ] Find the publisher's own X post automatically (needs paid X search) instead of pasting it.
-- [ ] PWA manifest + offline drafts + push notification when tonight's list is ready.
+- [ ] PWA manifest + offline drafts + push notification when new news is in.
 - [ ] Separate local and production databases (today `.env.local` points at the production Neon DB).
 - [ ] Image hosting: copy article images instead of hot-linking (publishers can block or change them).
 
 ### Done recently
 
-- [x] Live on unwiredbrain.com (Vercel + Neon, studio login, hourly news).
+- [x] Live on unwiredbrain.com (Vercel + Neon, studio login, news every 6 hours).
 - [x] X posting (free "Open in X app" + optional paid API), website-first sharing, share cards.
 - [x] Edit / delete / schedule posts; readable `/takes/<slug>` URLs.
 - [x] 43 news sources across 6 topics; images everywhere; light/dark theme; favicon.
@@ -164,9 +168,9 @@ Permissions requested: `pages_show_list, pages_read_engagement, pages_manage_pos
 ## How it works
 
 ```
-Publisher RSS/Atom/RDF (43 feeds) ──► ingest (dedupe, coverage rank) ──► enrich tonight's 20 (og:image + text) ──► .data/db.json
+Publisher RSS/Atom/RDF (70 feeds, every 6h) ──► ingest (dedupe, coverage rank) ──► enrich the listed 40 (og:image + text) ──► .data/db.json
                                                               │
-Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
+Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
                                └─► Draft posts (Claude + voice examples)
                                         └─► Publish ─► X API  /  website (/p/[id])
 ```
@@ -178,14 +182,17 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 | `src/lib/types.ts` | Data types (Story, Post, VoiceExample, XAuth, DB) |
 | `src/lib/store.ts` | JSON-file store with serialised writes. Replace with Supabase |
 | `src/lib/topics.ts` | Topics and their publisher feeds. Edit here to change topics/sources |
-| `src/lib/ingest.ts` | Parse RSS + Atom (images from media:content / enclosure / inline img), clean outlet names (`OUTLETS` map), dedupe, enrich tonight's stories, coverage ranking, duplicate and same-subject filtering (`headlineWords`, `sameStory`, `nameWords`, `sameSubject`), `tonight()`, `doneToday()` |
-| `src/lib/sources.ts` | Outlet tiers: reliable + free (3), free specialist (2), unknown / partly paywalled (1), paywall or sign-up (0). Edit here to change which version of a story wins |
+| `src/lib/ingest.ts` | Parse RSS + Atom (images from media:content / enclosure / inline img), clean outlet names (`OUTLETS` map), dedupe, enrich the listed stories, coverage ranking, duplicate and same-subject filtering (`headlineWords`, `sameStory`, `nameWords` incl. two-word names, `subjectsOf`, `sameSubject`, `nameAndWord`), `latest()` (options: `topic`, `limit`, `perOutlet`, `posts`), `doneToday()` |
+| `src/lib/share.ts`, `src/lib/queue.ts` | Manual share links (X intent, Facebook sharer, Instagram caption, account links) and the write-several queue |
+| `src/app/studio/news-picker.tsx`, `src/app/studio/posted/[slug]/channel-share.tsx` | Multi-select news list; manual share panel |
+| `src/lib/topics.ts` | Topics, feeds and `UK_FEEDS` (feeds whose stories count as UK) |
+| `src/lib/sources.ts` | Outlet tiers (+ `isUKOutlet`): reliable + free (3), free specialist (2), unknown / partly paywalled (1), paywall or sign-up (0). Edit here to change which version of a story wins |
 | `src/lib/article.ts` | Fetch an article page → title, source, description, paragraph text (uses undici, see gotchas) |
 | `src/lib/ai.ts` | `cleanComment()` and `draftPosts()` via AI SDK 7 + AI Gateway, with the editorial rules in the system prompts; rule-based fallbacks |
 | `src/lib/x.ts` | X OAuth 2.0 PKCE, token refresh, `postToX(text, quoteTweetId?)` |
 | `src/lib/xlen.ts` | X character count (URLs = 23), tweet-ID-from-URL |
 | `src/app/studio/actions.ts` | Server actions: refresh, skip, add link, attach article, clean, draft, publish, disconnect X |
-| `src/app/studio/*` | Studio pages: Tonight, story editor, add link, posted, settings |
+| `src/app/studio/*` | Studio pages: News (latest list), story editor, add link, posted (+ share), settings |
 | `src/app/api/x/{connect,callback}` | X OAuth routes |
 | `src/app/page.tsx`, `src/app/p/[id]` | Public website |
 | `src/lib/quote-card.tsx` | Branded share-card renderer (next/og, Chillax OTF from `assets/fonts/`) |
@@ -205,7 +212,10 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 - **Supporting facts** come only from the article. Nothing invented. Paraphrase; never copy article text.
 - **Credit the source:** quote the publisher's X post when Sam pastes its link; otherwise append the article link. The website always links the original.
 - **Voice learning:** every posted text is saved as a voice example. Plan: manual → AI drafts + approve → autopilot per topic/platform once edits are small (see blueprint).
-- **No duplicate news** on tonight's list: one version per story and one story per subject, from the most reliable outlet Sam can read without registering.
+- **Sam picks, Claude doesn't curate taste:** every kind of news is fetched; Sam chooses what to write about.
+- **Website first, then share by hand** on Unwired Brain's X, Facebook and Instagram. No automatic posting for now.
+- **UK first:** Sam is in the UK, so UK stories lead the list unless a world story is far bigger.
+- **No duplicate news** on the list (nothing posted in the last 3 days, nothing twice in the fetched list): one version per story and one story per subject, from the most reliable outlet Sam can read without registering.
 - Design: monochrome (brain mark), **robin red = Sam's own words**. Chillax for headings, Roboto Slab for reading, IBM Plex Mono for labels. Phone-first.
 
 ### Gotchas
@@ -252,6 +262,8 @@ Studio: Tonight ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-06.** New direction: news every 6 hours from 11 categories (added UK, Politics, Health, Sport, Film & TV; 70 feeds), studio home is "Latest news" with category chips and multi-select ("Write all N" queue), the editor posts to unwiredbrain.com only, then a share page with manual X / Facebook / Instagram buttons tied to the Unwired Brain accounts and "Mark as shared". Dedup now also skips stories posted in the last 3 days and recognises two-word names ("Manchester City") and name + word matches. Editor uses unique ids (Next keeps visited pages mounted). Tests updated.
+- **2026-12-05.** UK first: 5 UK feeds + City A.M., Sky business, The Register, TechRadar, Guardian music (52 feeds); UK stories (UK feed or UK headline) get a ranking boost, UK outlets win ties; World topic renamed "UK & world"; streaming guides dropped. Tests.
 - **2026-12-05.** No more duplicate news: tonight's list shows each story once (headline matching with synonyms like crash/plunge, plus one story per named subject learned from sentence-case headlines), hides other outlets' versions of stories already handled, and picks the most reliable outlet readable without signing up (new `src/lib/sources.ts`), falling back to the next best when an outlet has used its 2 slots. Unit tests + e2e fixture with a BBC/NYT duplicate.
 - **2026-12-04.** Facebook + Instagram "Share to your accounts" panel (Meta Graph API), JPEG share cards; Vitest + Playwright (iPhone 17 Pro, iPad mini, desktop) with axe WCAG 2.2 AA in GitHub CI; AA colour fixes; SEO (sitemap, robots, RSS, canonical, JSON-LD, default OG image, skip link). New logo: the brain mark replaces the piano mark everywhere (header, studio, login, fallback tiles, favicon, iPhone icon, OG + share cards), with a generator for the favicon and 2048px social avatars in `public/brand/`; tests for both.
 - **2026-12-03.** Blueprint artifact created and refined (evening ritual, one-line comments, second opinion, phone-first, existing channels). Prototype scaffolded: Next.js 16.5 + Tailwind 4 + AI SDK 7. Tonight feed from Google News RSS, add by link, Clean with AI, drafts, X OAuth + posting with quote/link credit, public website, voice examples. Local JSON storage. Switched the AI default to free DeepSeek V4 Flash, tightened prompts (no third person, no misattribution, opinions aren't flags, thorough commas), added an X length retry, and added friendly gateway errors. X API returned "credits depleted" → added the free "Open in X app" flow (default), a "post on website, then share it on X" option, Open Graph tags on post pages, and made the website post independent of X failures. Share buttons on every take (site + studio). AdSense-ready: privacy policy, ads.txt, consent banner (dormant until publisher ID). Readable /takes/<slug> URLs (old /p links redirect) and Vercel Web Analytics. More news variety: 43 feeds across 6 topics (new: Science & space), max 2 stories per outlet, 24 per night; site header shows X / Instagram / Facebook as icons. Added favicon + iPhone icon from the piano logo; removed the YouTube link from the site header for now. Moved to the custom domain unwiredbrain.com (deleted the old Astro Vercel project). Added post editing and scheduling (website auto-publishes at the set time; X share reminder). Added light/dark theme switch, heavier Chillax weights, post deletion + double-tap guard and removed the duplicate MoneySuperMarket post. Deployed to Vercel with Neon Postgres, studio password login, guarded server actions and an hourly Vercel Schedule for ingest. Switched the feed from Google News to publisher RSS/Atom feeds with images, coverage ranking and clean outlet names; added article images across the studio and site, and branded share cards (OG image + square/wide downloads).

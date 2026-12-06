@@ -41,6 +41,14 @@ const TIERS: Record<string, 0 | 2 | 3> = {
   "Digital Music News": 2,
   "Music Business Worldwide": 2,
   MusicRadar: 2,
+  "The Register": 2,
+  "City A.M.": 2,
+  TechRadar: 2,
+  "Sky Sports": 2,
+  "Politico Europe": 2,
+  ESPN: 2,
+  Deadline: 2,
+  Variety: 2,
 
   "The New York Times": 0,
   Wired: 0,
@@ -60,3 +68,7 @@ const TIERS: Record<string, 0 | 2 | 3> = {
 export function sourceTier(source: string): number {
   return TIERS[source] ?? 1;
 }
+
+/** UK-based outlets: preferred when several free outlets of the same tier run a story. */
+const UK_OUTLETS = new Set(["BBC News", "The Guardian", "Sky News", "Sky Sports", "City A.M.", "The Register", "TechRadar", "NME", "MusicRadar", "Music Ally", "Music Business Worldwide"]);
+export const isUKOutlet = (source: string) => UK_OUTLETS.has(source);

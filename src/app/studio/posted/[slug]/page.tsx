@@ -9,9 +9,12 @@ import { ChannelShare, type PastShare } from "./channel-share";
 import { isScheduled } from "@/lib/posts";
 import { findPost, postHref } from "@/lib/slug";
 import { appUrl } from "@/lib/x";
+import { nextHref } from "@/lib/queue";
 
-export default async function EditPostPage({ params }: PageProps<"/studio/posted/[slug]">) {
+export default async function EditPostPage({ params, searchParams }: PageProps<"/studio/posted/[slug]">) {
   const { slug } = await params;
+  const { queue: rawQueue } = await searchParams;
+  const queue = String(rawQueue ?? "").split(",").filter(Boolean);
   const db = await readDB();
   const post = findPost(db.posts, slug);
   if (!post) notFound();
@@ -35,12 +38,12 @@ export default async function EditPostPage({ params }: PageProps<"/studio/posted
       {post.platform === "site" && !isScheduled(post) && (
         <ChannelShare
           postId={post.id}
-          shareUrl={`${appUrl()}${postHref(post)}`}
+          takeUrl={`${appUrl()}${postHref(post)}`}
           cardUrl={`/api/card/${post.id}`}
           headline={post.headline ?? story?.title ?? ""}
           comment={post.comment}
           source={story?.source ?? ""}
-          meta={db.meta ? { pageName: db.meta.pageName, igUsername: db.meta.igUsername } : null}
+          next={queue.length ? { href: nextHref(queue), left: queue.length } : undefined}
           past={db.posts
             .filter((p) => p.platform !== "site" && (p.sharedFrom === post.id || (!p.sharedFrom && p.storyId === post.storyId)))
             .sort((a, b) => b.postedAt.localeCompare(a.postedAt))

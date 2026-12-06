@@ -1,10 +1,10 @@
 import "server-only";
 import { XMLParser } from "fast-xml-parser";
-import { TOPICS } from "./topics";
+import { TOPICS, UK_FEEDS } from "./topics";
 import { fetchArticle, stripTags } from "./article";
 import { newId, readDB, updateDB } from "./store";
-import { sourceTier } from "./sources";
-import type { Story, TopicId } from "./types";
+import { isUKOutlet, sourceTier } from "./sources";
+import type { Post, Story, TopicId } from "./types";
 
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
 const UA = "Mozilla/5.0 (compatible; UnwiredBrain/0.1; personal news reader)";
@@ -51,6 +51,15 @@ const OUTLETS: Record<string, string> = {
   "dw.com": "DW",
   "france24.com": "France 24",
   "skynews.com": "Sky News",
+  "theregister.com": "The Register",
+  "cityam.com": "City A.M.",
+  "techradar.com": "TechRadar",
+  "skysports.com": "Sky Sports",
+  "politico.eu": "Politico Europe",
+  "statnews.com": "STAT",
+  "espn.com": "ESPN",
+  "deadline.com": "Deadline",
+  "variety.com": "Variety",
   "euronews.com": "Euronews",
   "nytimes.com": "The New York Times",
 };
@@ -86,6 +95,10 @@ function linkOf(it: Record<string, unknown>): string | undefined {
   return (links.find((l) => !l["@_rel"] || l["@_rel"] === "alternate") ?? links[0])?.["@_href"];
 }
 
+// Service pieces, not news: TV/streaming guides.
+const NOT_NEWS = /\bhow to watch\b|\blive streams?\b|\bfree streams?\b/i;
+export const isNews = (title: string) => !NOT_NEWS.test(title);
+
 async function readFeed(url: string, topic: TopicId): Promise<Story[]> {
   const res = await fetch(url, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(10000) });
   if (!res.ok) throw new Error(`${res.status}`);
@@ -98,7 +111,7 @@ async function readFeed(url: string, topic: TopicId): Promise<Story[]> {
   return items.slice(0, 10).flatMap((it) => {
     const title = stripTags(text(it.title));
     const link = linkOf(it);
-    if (!title || !link) return [];
+    if (!title || !link || !isNews(title)) return [];
     const date = text(it.pubDate) || text(it.published) || text(it.updated) || text(it["dc:date"]);
     const summary = stripTags(text(it.description) || text(it.summary) || "").slice(0, 300);
     return [{
@@ -112,6 +125,7 @@ async function readFeed(url: string, topic: TopicId): Promise<Story[]> {
       publishedAt: date && !isNaN(Date.parse(date)) ? new Date(date).toISOString() : now,
       addedAt: now,
       status: "new" as const,
+      ...(UK_FEEDS.has(url) ? { uk: true } : {}),
     }];
   });
 }
@@ -141,14 +155,14 @@ export async function ingest(): Promise<number> {
     return n;
   });
 
-  await enrichTonight();
+  await enrichLatest();
   return added;
 }
 
-/** For tonight's stories, read the article page: main image if the feed had none, and full text for the AI. */
-async function enrichTonight() {
-  const { stories } = await readDB();
-  const todo = tonight(stories).filter((s) => !s.articleText || !s.image);
+/** For the stories on the list, read the article page: main image if the feed had none, and full text for the AI. */
+async function enrichLatest() {
+  const { stories, posts } = await readDB();
+  const todo = latest(stories, { posts }).filter((s) => !s.articleText || !s.image);
   const results: { id: string; image?: string; text?: string; summary?: string }[] = [];
   for (let i = 0; i < todo.length; i += 5) {
     const batch = await Promise.all(
@@ -214,55 +228,126 @@ const BROAD = new Set(
 const rawWords = (title: string) => title.replace(/&#?[0-9a-z]+;/gi, " ").replace(/[’']s\b/g, "").match(/[A-Za-z][A-Za-z0-9-]*/g) ?? [];
 const isTitleCase = (ws: string[]) => ws.length > 3 && ws.filter((w) => /^[A-Z]/.test(w)).length / ws.length > 0.6;
 
+// Two-word names that cover many unrelated stories.
+const BROAD_PAIRS = new Set(
+  ["prime minister", "premier league", "champions league", "europa league", "world cup", "supreme court", "high court", "white house",
+    "home office", "foreign office", "new york", "los angeles", "united state", "united kingdom", "north korea", "south korea", "hong kong",
+    "middle east", "black friday", "formula one", "grand prix", "social media", "north america", "south africa", "new zealand"],
+);
+const pairsOf = (title: string) => {
+  const ws = rawWords(title);
+  return ws.slice(1).map((w, i) => [ws[i], w] as const);
+};
+const pairKey = (a: string, b: string) => `${stem(a.toLowerCase())} ${stem(b.toLowerCase())}`;
+
 /**
- * Proper names in the pool (people, places, companies): words that sentence-case headlines capitalise mid-title
- * and never write in lowercase. Title Case headlines are ignored, since they capitalise everything.
+ * Proper names in the pool (people, places, companies, clubs): words that sentence-case headlines capitalise mid-title
+ * and never write in lowercase, plus two-word names that are always capitalised together ("Manchester City", where
+ * "city" alone is an ordinary word). Title Case headlines are ignored, since they capitalise everything.
  */
 export function nameWords(titles: string[]): Set<string> {
   const upper = new Set<string>();
   const lower = new Set<string>();
+  const pairs = new Set<string>();
   for (const t of titles) {
     const ws = rawWords(t);
     if (isTitleCase(ws)) continue;
     ws.slice(1).forEach((w) => (/^[A-Z]/.test(w) ? upper : lower).add(stem(w.toLowerCase())));
+    for (const [a, b] of pairsOf(t)) if (/^[A-Z]/.test(a) && /^[A-Z]/.test(b)) pairs.add(pairKey(a, b));
   }
-  return new Set([...upper].filter((w) => !lower.has(w) && !BROAD.has(w) && w.length > 2 && !STOP.has(w)));
+  const ok = (w: string) => !BROAD.has(w) && w.length > 2 && !STOP.has(w);
+  const single = [...upper].filter((w) => !lower.has(w) && ok(w));
+  const double = [...pairs].filter((p) => {
+    const [a, b] = p.split(" ");
+    return ok(a) && ok(b) && !BROAD_PAIRS.has(p) && (single.includes(a) || single.includes(b));
+  });
+  return new Set([...single, ...double]);
 }
 
-/** Same subject: two headlines share 2+ specific names, e.g. "Jensen Huang" or "Strait of Hormuz". */
-export function sameSubject(a: Set<string>, b: Set<string>, names: Set<string>): boolean {
+/** The names a headline mentions, from the pool's `nameWords`: single words and two-word names. */
+export function subjectsOf(title: string, names: Set<string>): Set<string> {
+  const out = new Set([...headlineWords(title)].filter((w) => names.has(w)));
+  for (const [a, b] of pairsOf(title)) if (names.has(pairKey(a, b))) out.add(pairKey(a, b));
+  return out;
+}
+
+/** Same subject: two headlines share a two-word name ("Manchester City") or 2+ names ("Jensen" + "Huang"). */
+export function sameSubject(a: Set<string>, b: Set<string>): boolean {
   let shared = 0;
-  for (const w of a) if (names.has(w) && b.has(w)) shared++;
+  for (const w of a) if (b.has(w)) shared += w.includes(" ") ? 2 : 1;
   return shared >= 2;
 }
 
+/** Same story told differently: a shared name plus another shared word ("Verstappen wins…" / "Verstappen… win"). */
+export function nameAndWord(wa: Set<string>, wb: Set<string>, sa: Set<string>, sb: Set<string>): boolean {
+  if (![...sa].some((n) => !n.includes(" ") && sb.has(n))) return false;
+  let shared = 0;
+  for (const w of wa) if (wb.has(w)) shared++;
+  return shared >= 2;
+}
+
+// Headlines about the UK: places, institutions, politics, money. Case-sensitive so "uk" inside words or "Brit" in "Britney" don't count.
+const UK_WORDS =
+  /\b(UK|U\.K\.|Britain|British|Brits?|England|Scotland|Scottish|Wales|Welsh|Northern Ireland|London|Londoners?|Manchester|Birmingham|Liverpool|Glasgow|Edinburgh|Cardiff|Belfast|Leeds|Bristol|Sheffield|Newcastle|Westminster|Downing Street|Whitehall|House of Commons|Labour|Tory|Tories|Starmer|Burnham|Farage|Badenoch|NHS|Bank of England|FTSE|Ofcom|Ofgem|Ofsted|HMRC|Met Police|Scotland Yard|BBC|ITV|Premier League|King Charles|Buckingham Palace|sterling)\b/;
+
+/** A UK story: from a UK news feed, or a headline about the UK. */
+export function isUKStory(s: Pick<Story, "title" | "uk">): boolean {
+  return !!s.uk || UK_WORDS.test(s.title);
+}
+
+/** How far up the list a UK story moves: as if 6 more outlets had covered it (only the biggest world stories beat it). */
+export const UK_BOOST = 6;
+
+export interface LatestOptions {
+  /** Only this category (the list's filter chips). */
+  topic?: TopicId;
+  /** How many stories (default 40 for everything, 30 for one category). */
+  limit?: number;
+  /** Max stories per outlet (default 2 for everything, 4 for one category). */
+  perOutlet?: number;
+  /** Website posts: a story posted in the last 3 days hides other outlets' versions of it. */
+  posts?: Post[];
+}
+
 /**
- * Tonight's list: up to 24 unread stories, alternating topics, most-covered then most reliable then newest, max 2 per outlet,
- * and each story only once, from the most reliable outlet you can read without signing up: other outlets' versions of a picked story, or of one handled in the last 3 days, are left out,
- * and so are further stories on a subject already on the list.
+ * The list Sam picks from: unread stories, alternating categories, UK stories first (UK_BOOST) then most-covered,
+ * most reliable, newest; max per outlet; stories from the last 36 hours when there are enough. Each story only once,
+ * from the most reliable outlet you can read without signing up: other outlets' versions of a picked story, or of one
+ * posted or handled in the last 3 days, are left out, and so are further stories on a subject already on the list.
  */
-export function tonight(stories: Story[], limit = 24, perOutlet = 2): Story[] {
-  const fresh = stories.filter((s) => s.status === "new");
+export function latest(stories: Story[], opts: LatestOptions = {}): Story[] {
+  const limit = opts.limit ?? (opts.topic ? 30 : 40);
+  const perOutlet = opts.perOutlet ?? (opts.topic ? 4 : 2);
+  const unread = stories.filter((s) => s.status === "new");
+  const recent = unread.filter((s) => Date.parse(s.publishedAt) > Date.now() - 36 * 3600e3);
+  const fresh = recent.length >= limit ? recent : unread;
   const words = new Map(stories.map((s) => [s, headlineWords(s.title)]));
   const since = Date.now() - 3 * 864e5;
   const names = nameWords(stories.map((s) => s.title));
-  const handled = stories.filter((s) => s.status !== "new" && Date.parse(s.addedAt) > since).map((s) => words.get(s)!);
+  const subjects = new Map(stories.map((s) => [s, subjectsOf(s.title, names)]));
+  const postedRecently = new Set((opts.posts ?? []).filter((p) => Date.parse(p.publishAt ?? p.postedAt) > since).map((p) => p.storyId));
+  const handled = stories
+    .filter((s) => s.status !== "new" && (Date.parse(s.addedAt) > since || postedRecently.has(s.id)))
+    .map((s) => words.get(s)!);
   // How many other outlets ran the same story: a rough "most talked about" signal.
   const coverage = new Map(
     fresh.map((s) => [s, fresh.filter((o) => o !== s && o.source !== s.source && sameStory(words.get(s)!, words.get(o)!)).length]),
   );
   // Of several versions of a story, keep the most reliable free one (then one with an image).
-  const quality = (s: Story) => sourceTier(s.source) * 2 + Number(!!s.image);
+  // UK outlets win ties between outlets of the same tier.
+  const quality = (s: Story) => sourceTier(s.source) * 4 + Number(isUKOutlet(s.source)) * 2 + Number(!!s.image);
+  const rank = (s: Story) => coverage.get(s)! + (isUKStory(s) ? UK_BOOST : 0);
   const scored = fresh
     .filter((s) => !handled.some((h) => sameStory(words.get(s)!, h)))
-    .sort((a, b) => coverage.get(b)! - coverage.get(a)! || quality(b) - quality(a) || b.publishedAt.localeCompare(a.publishedAt));
-  const byTopic = TOPICS.map((t) => scored.filter((s) => s.topic === t.id));
+    .sort((a, b) => rank(b) - rank(a) || quality(b) - quality(a) || b.publishedAt.localeCompare(a.publishedAt));
+  const byTopic = TOPICS.filter((t) => !opts.topic || t.id === opts.topic).map((t) => scored.filter((s) => s.topic === t.id));
   const perSource = new Map<string, number>();
   const cursor = byTopic.map(() => 0);
   const out: Story[] = [];
   const covered: Set<string>[] = []; // every version of the stories on the list, so a reworded copy can't sneak in later
   const onList = (s: Story) =>
-    out.some((o) => sameSubject(words.get(s)!, words.get(o)!, names)) || covered.some((w) => sameStory(words.get(s)!, w));
+    out.some((o) => sameSubject(subjects.get(s)!, subjects.get(o)!) || nameAndWord(words.get(s)!, words.get(o)!, subjects.get(s)!, subjects.get(o)!)) ||
+    covered.some((w) => sameStory(words.get(s)!, w));
   let progressed = true;
   while (out.length < limit && progressed) {
     progressed = false;

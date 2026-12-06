@@ -4,13 +4,16 @@ import { readDB } from "@/lib/store";
 import { topicById } from "@/lib/topics";
 import { timeAgo } from "@/lib/time";
 import { aiEnabled } from "@/lib/ai";
-import { appUrl } from "@/lib/x";
 import { Editor } from "./editor";
 import { StoryImage } from "@/components/StoryImage";
 import { findStory } from "@/lib/slug";
+import { nextHref } from "@/lib/queue";
 
-export default async function StoryPage({ params }: PageProps<"/studio/story/[slug]">) {
+export default async function StoryPage({ params, searchParams }: PageProps<"/studio/story/[slug]">) {
   const { slug } = await params;
+  const { queue: rawQueue } = await searchParams;
+  // Stories still to write after this one, picked together on the News list.
+  const queue = String(rawQueue ?? "").split(",").filter(Boolean);
   const db = await readDB();
   const story = findStory(db.stories, slug);
   if (!story) notFound();
@@ -19,7 +22,15 @@ export default async function StoryPage({ params }: PageProps<"/studio/story/[sl
 
   return (
     <div className="flex flex-col gap-5">
-      <Link href="/studio" className="label hover:text-ink">← Tonight</Link>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Link href="/studio" className="label hover:text-ink">← News</Link>
+        {queue.length > 0 && (
+          <span className="flex items-center gap-3">
+            <span className="label">{queue.length} more selected after this</span>
+            <Link href={nextHref(queue)} className="label underline hover:text-ink">Skip to next →</Link>
+          </span>
+        )}
+      </div>
       <div className="grid gap-5 lg:grid-cols-[1fr_1.15fr] items-start">
         <section className="rounded-2xl border border-line bg-paper p-4 flex flex-col gap-3 lg:sticky lg:top-20">
           <StoryImage src={story.image} source={story.source} color={t.color} className="aspect-[16/9] w-full -mt-1" priority />
@@ -45,12 +56,11 @@ export default async function StoryPage({ params }: PageProps<"/studio/story/[sl
         </section>
 
         <Editor
+          key={story.id}
           story={{ id: story.id, comment: story.comment ?? "", clean: story.clean, drafts: story.drafts, quoteUrl: story.quoteUrl ?? "", status: story.status, url: story.url }}
           needsArticle={isFeedLink || !story.articleText}
           ai={aiEnabled()}
-          xConnected={Boolean(db.x)}
-          xUser={db.x?.username}
-          siteBase={appUrl()}
+          queue={queue}
         />
       </div>
     </div>

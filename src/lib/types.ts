@@ -1,4 +1,4 @@
-export type TopicId = "markets" | "ai" | "music" | "apps" | "world" | "science";
+export type TopicId = "uk" | "politics" | "world" | "markets" | "ai" | "apps" | "science" | "health" | "sport" | "entertainment" | "music";
 
 export type StoryStatus = "new" | "skipped" | "commented" | "posted";
 
@@ -27,6 +27,8 @@ export interface Story {
   publishedAt: string;
   addedAt: string;
   status: StoryStatus;
+  /** Came from a UK news feed (BBC UK, Sky News UK, Guardian UK…); ranked higher on tonight's list. */
+  uk?: boolean;
   articleText?: string;
   comment?: string;
   clean?: CleanResult;

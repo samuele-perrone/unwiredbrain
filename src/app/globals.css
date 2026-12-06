@@ -19,6 +19,11 @@
   --t2: #9c36b5;
   --t3: #0b7285;
   --t4: #985b00;
+  --t5: #1864ab;
+  --t6: #a61e4d;
+  --t7: #c2410c;
+  --t8: #5f3dc4;
+  --t9: #4d7c0f;
 }
 
 /* Dark: follows the system unless the viewer picked Light; or forced with data-theme="dark". */
@@ -40,6 +45,11 @@
     --t2: #d690ec;
     --t3: #5cc8d8;
     --t4: #e6a84a;
+    --t5: #74b3f0;
+    --t6: #f783ac;
+    --t7: #ff9f6b;
+    --t8: #b197fc;
+    --t9: #a9e34b;
     color-scheme: dark;
   
   }
@@ -62,6 +72,11 @@
     --t2: #d690ec;
     --t3: #5cc8d8;
     --t4: #e6a84a;
+    --t5: #74b3f0;
+    --t6: #f783ac;
+    --t7: #ff9f6b;
+    --t8: #b197fc;
+    --t9: #a9e34b;
     color-scheme: dark;
   
 }
