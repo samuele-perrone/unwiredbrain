@@ -70,4 +70,18 @@ test.describe("public website", () => {
       expect(res.status(), path).toBe(200);
     }
   });
+
+  test("newsletter signup on the home page, every take and the footer", async ({ page }) => {
+    await page.goto("/");
+    const box = page.getByRole("region", { name: "Get my takes by email" });
+    await expect(box).toBeVisible();
+    await expect(box.getByRole("link", { name: "Subscribe on Substack ↗" })).toHaveAttribute("href", "https://unwiredbrain-e2e.substack.com/subscribe");
+    await expect(page.getByRole("contentinfo").getByRole("link", { name: "Newsletter ↗" })).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+    const take = await page.locator('main a[href^="/takes/"]').first().getAttribute("href");
+    await page.goto(take!);
+    await expect(page.getByRole("region", { name: "Get my takes by email" })).toBeVisible();
+    await expectAccessible(page);
+  });
 });

@@ -6,6 +6,7 @@ import { topicById } from "@/lib/topics";
 import { fmtDate } from "@/lib/time";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { StoryImage } from "@/components/StoryImage";
 import { isLive } from "@/lib/posts";
 import { findPost, postHref } from "@/lib/slug";
@@ -97,6 +98,7 @@ async function Post({ params }: { params: Promise<{ slug: string }> }) {
             </a>
           </div>
         )}
+        <NewsletterSignup />
       </main>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import Script from "next/script";
 import { ADSENSE_CLIENT, adsEnabled, consentDefaultsScript } from "@/lib/ads";
 import { ConsentBanner, CookieSettingsLink } from "./Consent";
+import { newsletterEnabled, subscribeUrl } from "@/lib/newsletter";
 
 /** Public-site footer. Also hosts the (opt-in) ad setup so ads never load in the private studio. */
 export function SiteFooter() {
@@ -12,6 +13,9 @@ export function SiteFooter() {
         <div className="mx-auto max-w-5xl flex flex-wrap items-center justify-between gap-3">
           <span className="label">Unwired Brain · The news that matters, plus one honest take.</span>
           <span className="flex items-center gap-4">
+            {newsletterEnabled() && (
+              <a href={subscribeUrl()} target="_blank" rel="noopener noreferrer" className="label hover:text-ink">Newsletter ↗</a>
+            )}
             <Link href="/privacy" className="label hover:text-ink">Privacy</Link>
             {ads && <CookieSettingsLink />}
           </span>

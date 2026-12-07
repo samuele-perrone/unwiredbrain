@@ -5,6 +5,7 @@ import { topicById } from "@/lib/topics";
 import { fmtDate } from "@/lib/time";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { StoryImage } from "@/components/StoryImage";
 import { isLive } from "@/lib/posts";
 import { postHref } from "@/lib/slug";
@@ -100,6 +101,9 @@ async function Feed() {
             </div>
           );
         })}
+        <div className="mt-6">
+          <NewsletterSignup compact />
+        </div>
       </aside>
     </div>
   );

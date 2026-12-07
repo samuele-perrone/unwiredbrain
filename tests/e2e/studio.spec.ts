@@ -84,6 +84,17 @@ test.describe("studio", () => {
     await expectAccessible(page);
   });
 
+  test("newsletter page builds this week's issue", async ({ page }) => {
+    await signIn(page);
+    await page.getByRole("link", { name: "Newsletter" }).filter({ visible: true }).first().click();
+    await expect(page.getByRole("heading", { name: "Newsletter" })).toBeVisible();
+    await expect(page.getByText("unwiredbrain-e2e.substack.com")).toBeVisible();
+    // The fixture's posts age out of the 7-day window, so accept either the issue or the empty state.
+    await expect(page.getByRole("button", { name: "Copy issue" }).or(page.getByText("No takes in the last 7 days yet."))).toBeVisible();
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+  });
+
   test("settings page", async ({ page }) => {
     await signIn(page);
     await page.goto("/studio/settings");

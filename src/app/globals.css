@@ -12,6 +12,7 @@
   --wash: #ecece8;
   --take: #bb3c33;
   --take-wash: #fbe9e7;
+  --on-take: #ffffff;
   --ok: #2c764b;
   --warn: #985b00;
   --q: #3b5bdb;
@@ -38,6 +39,7 @@
     --wash: #1b1c1e;
     --take: #ff7a6e;
     --take-wash: #3a1916;
+    --on-take: #0a0b0b;
     --ok: #5fc48a;
     --warn: #e6a84a;
     --q: #8ea6ff;
@@ -65,6 +67,7 @@
     --wash: #1b1c1e;
     --take: #ff7a6e;
     --take-wash: #3a1916;
+    --on-take: #0a0b0b;
     --ok: #5fc48a;
     --warn: #e6a84a;
     --q: #8ea6ff;
@@ -143,7 +146,7 @@ body {
 }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 .btn-ghost { background: transparent; color: var(--ink); border-color: var(--line); }
-.btn-red { background: var(--take); border-color: var(--take); color: #fff; }
+.btn-red { background: var(--take); border-color: var(--take); color: var(--on-take); }
 .btn-outline { background: var(--paper); color: var(--ink); border-color: var(--ink); }
 
 .field {
