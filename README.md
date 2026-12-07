@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/brand/unwired-brain-mark-white.svg">
+    <img src="public/brand/unwired-brain-mark-black.svg" alt="Unwired Brain logo: a brain split down the middle, wired to a plug" width="140">
+  </picture>
+</p>
+
 # Unwired Brain
 
 A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours the studio fetches the latest news from every kind of category (UK, politics, world, business, tech, apps, science, health, sport, film & TV, music), without duplicates. Sam picks one story or selects several, writes his opinion on each and posts it to **unwiredbrain.com**. After each post, the studio gives one-tap buttons to share it on Unwired Brain's X, Facebook and Instagram. Sharing is done by hand, not automatically. Each post credits the original source.
@@ -13,7 +20,7 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 
 ---
 
-## Status (2026-12-06)
+## Status (2026-12-07)
 
 **Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
 
@@ -266,6 +273,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-07.** First GitHub release, **v0.2.0** (Releases page has the source zip plus the brain-mark icons and social avatars). README shows the brain mark at the top (white in dark mode). Deployed.
 - **2026-12-06.** Monetisation plan: AdSense now (already wired, waiting for the publisher ID), newsletter now on Substack, affiliate links next. Built the Substack newsletter: signup box on home/takes/footer and a studio Newsletter tab that turns the week's takes into a copy-paste issue (hidden until `NEXT_PUBLIC_SUBSTACK_URL`). Fixed red buttons in dark mode (dark text on red for AA contrast). Tests.
 - **2026-12-06.** New direction: news every 6 hours from 11 categories (added UK, Politics, Health, Sport, Film & TV; 70 feeds), studio home is "Latest news" with category chips and multi-select ("Write all N" queue), the editor posts to unwiredbrain.com only, then a share page with manual X / Facebook / Instagram buttons tied to the Unwired Brain accounts and "Mark as shared". Dedup now also skips stories posted in the last 3 days and recognises two-word names ("Manchester City") and name + word matches. Editor uses unique ids (Next keeps visited pages mounted). Tests updated.
 - **2026-12-05.** UK first: 5 UK feeds + City A.M., Sky business, The Register, TechRadar, Guardian music (52 feeds); UK stories (UK feed or UK headline) get a ranking boost, UK outlets win ties; World topic renamed "UK & world"; streaming guides dropped. Tests.
