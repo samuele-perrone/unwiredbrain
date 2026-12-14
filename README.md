@@ -20,13 +20,14 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 
 ---
 
-## Status (2026-12-07)
+## Status (2026-12-14)
 
 **Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
 
 | Area | State |
 |---|---|
 | **News list** (studio home, "Latest news"): publishers' own RSS/Atom/RDF feeds, **70 feeds in 11 categories** (UK, Politics, World, Business & markets, AI & tech, Apps & devices, Science & environment, Health, Sport, Film & TV, Music). Fetched **every 6 hours** (Vercel Schedule `0 */6 * * *`, Europe/London) or with "Fetch latest". 40 stories, alternating categories, max 2 per outlet, newest 36 hours first; category chips (`?topic=`) show up to 30 of one category (max 4 per outlet) | ✅ real ingest 2026-12-06: 677 stories in ~5s, list built in ~50ms, 39/40 with images |
+| **YouTube download** (hidden studio tool, not in the menu): **https://unwiredbrain.com/studio/download**. Paste a link (watch, youtu.be, shorts, live) → "Get formats" → buttons for MP4 (best, 4K/1440p/1080p/720p/480p/360p, only the sizes the video has), WebM, and audio-only MP3 / M4A / Opus / WAV. The server runs yt-dlp + ffmpeg, both fetched from their GitHub releases into the temp folder on first use (nothing bundled), and streams the finished file. Limits on Vercel: 5 minutes per file, 400 MB, and YouTube sometimes blocks cloud servers ("blocked the server" message). Locally it uses Homebrew's yt-dlp/ffmpeg if installed | ✅ locally (MP3/MP4/WebM/M4A tested); live: best effort |
 | **Pick and write**: tap Write on a story, or tick Select on several and "Write all N" → the story pages open one after another (`?queue=slug,slug`, "Skip to next"). The editor only posts to unwiredbrain.com (opinion, Clean with AI, optional headline/context, now or scheduled) | ✅ |
 | **Newsletter (Substack)**: "Get my takes by email" box on the home page (sidebar) and under every take, plus a footer link, all opening the Substack subscribe page (Substack handles confirmation/unsubscribe). Studio → **Newsletter** tab assembles the last 7 days of takes into an issue (title + rich text with links + plain text): Copy issue → open a new Substack post → paste → send. Hidden until `NEXT_PUBLIC_SUBSTACK_URL` is set (`src/lib/newsletter.ts`) | ✅ built; waiting for the Substack publication |
 | **Share by hand after posting**: posting opens the post's share page (`/studio/posted/<slug>#share`): **X** opens X's compose screen with the opinion + take link; **Facebook** opens Facebook's share dialog for the take (text copied to paste); **Instagram** shares the square card through the phone's share sheet (caption copied) or saves it on desktop. Each shows the Unwired Brain account link and "Mark as shared" (`recordShare`). Then "Next story" when writing several | ✅ (the old automatic Facebook/Instagram posting via the Meta API is no longer in the UI; code kept in `src/lib/meta.ts` + Settings) |
@@ -203,6 +204,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 | `src/lib/x.ts` | X OAuth 2.0 PKCE, token refresh, `postToX(text, quoteTweetId?)` |
 | `src/lib/xlen.ts` | X character count (URLs = 23), tweet-ID-from-URL |
 | `src/app/studio/actions.ts` | Server actions: refresh, skip, add link, attach article, clean, draft, publish, disconnect X |
+| `src/lib/youtube.ts`, `src/lib/ytdlp.ts`, `src/app/studio/download/` | YouTube download tool: link parsing + format options + yt-dlp args (pure, unit tested); tool fetching and runner (`UB_YTDLP_FAKE=1` in Playwright); page, lookup action and file route |
 | `src/app/studio/*` | Studio pages: News (latest list), story editor, add link, posted (+ share), settings |
 | `src/app/api/x/{connect,callback}` | X OAuth routes |
 | `src/app/page.tsx`, `src/app/p/[id]` | Public website |
@@ -273,6 +275,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-14.** Hidden YouTube download page at `/studio/download` (studio login, not in the menu): paste a link, download MP4 at any available size, WebM, or audio only as MP3 / M4A / Opus / WAV, via yt-dlp + ffmpeg fetched on first use. Plain-English errors (blocked by YouTube, private, unavailable, too big). Unit + e2e tests (fake mode, YouTube never called in CI).
 - **2026-12-07.** First GitHub release, **v0.2.0** (Releases page has the source zip plus the brain-mark icons and social avatars). README shows the brain mark at the top (white in dark mode). Deployed.
 - **2026-12-06.** Monetisation plan: AdSense now (already wired, waiting for the publisher ID), newsletter now on Substack, affiliate links next. Built the Substack newsletter: signup box on home/takes/footer and a studio Newsletter tab that turns the week's takes into a copy-paste issue (hidden until `NEXT_PUBLIC_SUBSTACK_URL`). Fixed red buttons in dark mode (dark text on red for AA contrast). Tests.
 - **2026-12-06.** New direction: news every 6 hours from 11 categories (added UK, Politics, Health, Sport, Film & TV; 70 feeds), studio home is "Latest news" with category chips and multi-select ("Write all N" queue), the editor posts to unwiredbrain.com only, then a share page with manual X / Facebook / Instagram buttons tied to the Unwired Brain accounts and "Mark as shared". Dedup now also skips stories posted in the last 3 days and recognises two-word names ("Manchester City") and name + word matches. Editor uses unique ids (Next keeps visited pages mounted). Tests updated.

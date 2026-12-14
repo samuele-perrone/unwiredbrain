@@ -1,0 +1,95 @@
+import { describe, expect, it } from "vitest";
+import { allOptions, attachmentHeader, formatDuration, friendlyError, optionById, optionsFor, youtubeId, ytDlpArgs } from "@/lib/youtube";
+
+const tools = { ffmpeg: "/x/ffmpeg", node: "/x/node" };
+
+describe("youtubeId", () => {
+  it.each([
+    ["https://www.youtube.com/watch?v=jNQXAC9IVRw", "jNQXAC9IVRw"],
+    ["https://youtube.com/watch?v=jNQXAC9IVRw&t=10s&list=PL123", "jNQXAC9IVRw"],
+    ["https://m.youtube.com/watch?v=jNQXAC9IVRw", "jNQXAC9IVRw"],
+    ["https://music.youtube.com/watch?v=jNQXAC9IVRw", "jNQXAC9IVRw"],
+    ["https://youtu.be/jNQXAC9IVRw?si=abc", "jNQXAC9IVRw"],
+    ["https://www.youtube.com/shorts/jNQXAC9IVRw", "jNQXAC9IVRw"],
+    ["https://www.youtube.com/live/jNQXAC9IVRw?feature=share", "jNQXAC9IVRw"],
+    ["https://www.youtube.com/embed/jNQXAC9IVRw", "jNQXAC9IVRw"],
+    ["  https://youtu.be/jNQXAC9IVRw  ", "jNQXAC9IVRw"],
+  ])("reads %s", (url, id) => expect(youtubeId(url)).toBe(id));
+
+  it.each([
+    "jNQXAC9IVRw",
+    "https://vimeo.com/123",
+    "https://evil.com/watch?v=jNQXAC9IVRw",
+    "https://youtube.com.evil.com/watch?v=jNQXAC9IVRw",
+    "https://www.youtube.com/watch?v=short",
+    "https://www.youtube.com/watch?v=jNQXAC9IVRw;rm",
+    "https://www.youtube.com/@unwired_brain",
+    "javascript:alert(1)",
+    "ftp://youtube.com/watch?v=jNQXAC9IVRw",
+  ])("rejects %s", (url) => expect(youtubeId(url)).toBeNull());
+});
+
+describe("download options", () => {
+  it("offers only the picture sizes the video has, plus best, WebM and four audio formats", () => {
+    const ids = optionsFor([144, 240, 360, 480, 720, 1080]).map((o) => o.id);
+    expect(ids).toEqual(["mp4-best", "mp4-1080", "mp4-720", "mp4-480", "mp4-360", "webm", "mp3", "m4a", "opus", "wav"]);
+    expect(optionsFor([144, 240]).map((o) => o.id)).toEqual(["mp4-best", "webm", "mp3", "m4a", "opus", "wav"]);
+    expect(optionsFor([360, 2160]).some((o) => o.id === "mp4-2160")).toBe(true);
+    // Unusual heights (letterboxed 1080p = 1072) still count.
+    expect(optionsFor([1072]).some((o) => o.id === "mp4-1080")).toBe(true);
+  });
+
+  it("knows every option by id and nothing else", () => {
+    for (const o of allOptions()) expect(optionById(o.id)).toEqual(o);
+    expect(optionById("exe")).toBeUndefined();
+  });
+});
+
+describe("ytDlpArgs", () => {
+  it("builds the URL from the id, never from what was typed", () => {
+    const args = ytDlpArgs(optionById("mp3")!, "jNQXAC9IVRw", "/tmp/a", tools);
+    expect(args.at(-1)).toBe("https://www.youtube.com/watch?v=jNQXAC9IVRw");
+    expect(args).toEqual(expect.arrayContaining(["--no-playlist", "-x", "--audio-format", "mp3", "--ffmpeg-location", "/x/ffmpeg", "--js-runtimes", "node:/x/node", "-P", "/tmp/a"]));
+  });
+
+  it("caps MP4 at the chosen height, prefers H.264 + AAC and merges into MP4", () => {
+    const args = ytDlpArgs(optionById("mp4-720")!, "jNQXAC9IVRw", "/tmp/a", tools);
+    expect(args[args.indexOf("-S") + 1]).toBe("res:720,vcodec:h264,acodec:m4a");
+    expect(args[args.indexOf("--merge-output-format") + 1]).toBe("mp4");
+    expect(ytDlpArgs(optionById("mp4-best")!, "jNQXAC9IVRw", "/tmp/a", tools)).toContain("res,vcodec:h264,acodec:m4a");
+  });
+
+  it("keeps WebM streams in WebM and audio-only formats audio-only", () => {
+    const webm = ytDlpArgs(optionById("webm")!, "jNQXAC9IVRw", "/tmp/a", tools);
+    expect(webm[webm.indexOf("--merge-output-format") + 1]).toBe("webm");
+    for (const f of ["m4a", "opus", "wav"]) expect(ytDlpArgs(optionById(f)!, "jNQXAC9IVRw", "/tmp/a", tools)).toEqual(expect.arrayContaining(["-x", f]));
+  });
+
+  it("adds a size cap when asked", () => {
+    expect(ytDlpArgs(optionById("mp3")!, "jNQXAC9IVRw", "/tmp/a", tools, "400M")).toEqual(expect.arrayContaining(["--max-filesize", "400M"]));
+    expect(ytDlpArgs(optionById("mp3")!, "jNQXAC9IVRw", "/tmp/a", tools)).not.toContain("--max-filesize");
+  });
+});
+
+describe("helpers", () => {
+  it("explains common failures in plain words", () => {
+    expect(friendlyError("ERROR: Sign in to confirm you’re not a bot")).toMatch(/blocked the server/);
+    expect(friendlyError("ERROR: Private video")).toMatch(/private/);
+    expect(friendlyError("ERROR: Video unavailable")).toMatch(/isn't available/);
+    expect(friendlyError("ERROR: [youtube] xxxxxxxxxxx: This video is unavailable")).toMatch(/isn't available/);
+    expect(friendlyError("something odd")).toMatch(/didn't work/);
+  });
+
+  it("makes a safe download header for any title", () => {
+    const h = attachmentHeader('Rock "n" roll — 日本.mp3');
+    expect(h).toContain(`filename="Rock 'n' roll _ __.mp3"`);
+    expect(h).toContain("filename*=UTF-8''Rock%20%22n%22%20roll%20%E2%80%94%20%E6%97%A5%E6%9C%AC.mp3");
+  });
+
+  it("formats durations", () => {
+    expect(formatDuration(19)).toBe("0:19");
+    expect(formatDuration(212)).toBe("3:32");
+    expect(formatDuration(3725)).toBe("1:02:05");
+    expect(formatDuration(undefined)).toBe("");
+  });
+});

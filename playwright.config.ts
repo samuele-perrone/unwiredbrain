@@ -47,6 +47,7 @@ export default defineConfig({
       META_APP_ID: "",
       NEXT_PUBLIC_ADSENSE_CLIENT: "",
       NEXT_PUBLIC_SUBSTACK_URL: "https://unwiredbrain-e2e.substack.com",
+      UB_YTDLP_FAKE: "1",
       STUDIO_PASSWORD: "e2e-password",
       AUTH_SECRET: "e2e-secret",
       APP_URL: `http://127.0.0.1:${PORT}`,
