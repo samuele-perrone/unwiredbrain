@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
-import { friendlyError, watchUrl, ytDlpArgs, type DownloadOption } from "./youtube";
+import { cookiesText, friendlyError, watchUrl, ytDlpArgs, type DownloadOption } from "./youtube";
 
 /**
  * Runs yt-dlp + ffmpeg. Nothing is bundled: on first use each tool is fetched from its official GitHub release into
@@ -58,16 +58,30 @@ function tool(name: "yt-dlp" | "ffmpeg"): Promise<string> {
   return pending.get(name)!;
 }
 
-function run(args: string[], timeoutMs: number): Promise<string> {
-  return tool("yt-dlp").then(
-    (bin) =>
-      new Promise((resolve, reject) => {
-        execFile(bin, args, { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, HOME: tmpdir() } }, (err, stdout, stderr) => {
-          if (err) reject(new Error(friendlyError(`${stderr}\n${err.message}`), { cause: stderr }));
-          else resolve(stdout);
-        });
-      }),
-  );
+/** Spare-account cookies (see `cookiesText`): signed-in viewers get past YouTube's "not a bot" check far more often. */
+export const COOKIES = cookiesText(process.env.YTDLP_COOKIES);
+
+async function run(args: string[], timeoutMs: number): Promise<string> {
+  const bin = await tool("yt-dlp");
+  // yt-dlp rewrites the cookie file as it goes, so each run gets its own private copy.
+  const cookieDir = COOKIES ? await mkdtemp(join(tmpdir(), "ub-ck-")) : null;
+  const cookieArgs: string[] = [];
+  if (cookieDir) {
+    await writeFile(join(cookieDir, "cookies.txt"), COOKIES!, { mode: 0o600 });
+    cookieArgs.push("--cookies", join(cookieDir, "cookies.txt"));
+  }
+  try {
+    return await new Promise((resolve, reject) => {
+      execFile(bin, [...cookieArgs, ...args], { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, HOME: tmpdir() } }, (err, stdout, stderr) => {
+        if (!err) return resolve(stdout);
+        // The real reason, for the Vercel logs (no secrets in yt-dlp's errors).
+        console.error(`[yt-dlp] failed (cookies: ${COOKIES ? "yes" : "no"}):`, (stderr || err.message).split("\n").filter((l) => /ERROR|WARNING/.test(l)).slice(-4).join(" | ") || err.message);
+        reject(new Error(friendlyError(`${stderr}\n${err.message}`), { cause: stderr }));
+      });
+    });
+  } finally {
+    if (cookieDir) await rm(cookieDir, { recursive: true, force: true });
+  }
 }
 
 export interface VideoInfo {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allOptions, attachmentHeader, formatDuration, friendlyError, optionById, optionsFor, youtubeId, ytDlpArgs } from "@/lib/youtube";
+import { allOptions, attachmentHeader, cookiesText, formatDuration, friendlyError, optionById, optionsFor, youtubeId, ytDlpArgs } from "@/lib/youtube";
 
 const tools = { ffmpeg: "/x/ffmpeg", node: "/x/node" };
 
@@ -91,5 +91,21 @@ describe("helpers", () => {
     expect(formatDuration(212)).toBe("3:32");
     expect(formatDuration(3725)).toBe("1:02:05");
     expect(formatDuration(undefined)).toBe("");
+  });
+});
+
+describe("cookiesText", () => {
+  const file = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1800000000\tSID\tabc\n#HttpOnly_.youtube.com\tTRUE\t/\tTRUE\t1800000000\t__Secure-3PSID\tdef";
+  it("accepts a cookies.txt pasted as is or base64-encoded", () => {
+    expect(cookiesText(file)).toBe(`${file}\n`);
+    expect(cookiesText(Buffer.from(file).toString("base64"))).toBe(`${file}\n`);
+    // Base64 split over several lines still works.
+    expect(cookiesText(Buffer.from(file).toString("base64").replace(/(.{40})/g, "$1\n"))).toBe(`${file}\n`);
+  });
+  it("ignores empty values and anything that isn't YouTube cookies", () => {
+    expect(cookiesText(undefined)).toBeNull();
+    expect(cookiesText("  ")).toBeNull();
+    expect(cookiesText("hello")).toBeNull();
+    expect(cookiesText(".google.com\tTRUE\t/\tTRUE\t0\tSID\tx")).toBeNull();
   });
 });

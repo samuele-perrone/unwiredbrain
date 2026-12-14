@@ -91,6 +91,23 @@ export function ytDlpArgs(opt: DownloadOption, id: string, dir: string, tools: T
   return [...common, ...fmt, watchUrl(id)];
 }
 
+/**
+ * YouTube cookies for yt-dlp (`YTDLP_COOKIES`): a Netscape cookies.txt from a spare Google account, pasted as is or
+ * base64-encoded (easier in an env var). Returns the file text, or null when unset or not a cookies file.
+ */
+export function cookiesText(value?: string): string | null {
+  const v = value?.trim();
+  if (!v) return null;
+  const looksLikeCookies = (t: string) => t.split(/\r?\n/).some((l) => /^(#HttpOnly_)?\.?([\w-]+\.)*youtube\.com\t/.test(l));
+  if (looksLikeCookies(v)) return v.endsWith("\n") ? v : `${v}\n`;
+  try {
+    const decoded = Buffer.from(v.replace(/\s+/g, ""), "base64").toString("utf8");
+    return looksLikeCookies(decoded) ? (decoded.endsWith("\n") ? decoded : `${decoded}\n`) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A readable reason from yt-dlp's error output. */
 export function friendlyError(stderr: string): string {
   if (/confirm you.re not a bot|sign in to confirm|HTTP Error 429|too many requests/i.test(stderr))
