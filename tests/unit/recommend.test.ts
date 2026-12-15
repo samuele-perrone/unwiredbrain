@@ -20,45 +20,53 @@ const item = (title: string, topic: TopicId = "world", hoursAgo = 2, extra: Part
 const reaction = (i: FeedItem, vote: Reaction["vote"], starred = false): Reaction => ({ itemId: i.id, vote, starred, item: snapshot(i) });
 
 describe("For you", () => {
-  it("with no likes yet, newer and more talked-about stories come first", () => {
+  const fetchedAt = new Date(Date.now() - 3600e3).toISOString(); // last news fetch: an hour ago
+  const before = new Date(Date.now() - 5 * 3600e3).toISOString();
+  const after = new Date().toISOString();
+
+  it("with no stars, newer and more talked-about stories come first", () => {
     const old = item("Quiet old story", "world", 30);
     const fresh = item("Fresh story", "world", 1);
     const big = item("Big story everyone covers", "world", 3, { coverage: 6 });
-    const ranked = rankForYou([old, fresh, big], buildProfile([]));
+    const ranked = rankForYou([old, fresh, big], buildProfile([], fetchedAt));
     expect(ranked.at(-1)!.item).toBe(old);
     expect(ranked[0].item).toBe(big);
   });
 
-  it("stories related to a starred one rise to the top, with a reason", () => {
+  it("stories related to a star made before the last fetch rise to the top, with a reason", () => {
     const starred = item("Nvidia unveils Blackwell chips for data centres", "ai", 20);
     const related = item("Nvidia Blackwell chips sell out", "markets", 10);
     const other = item("Local council approves new park", "uk", 1);
-    const ranked = rankForYou([other, related], buildProfile([reaction(starred, 0, true)]));
+    const ranked = rankForYou([other, related], buildProfile([{ ...reaction(starred, 0, true), starredAt: before }], fetchedAt));
     expect(ranked[0].item).toBe(related);
     expect(ranked[0].reason).toBe("Related to a story you starred");
     expect(ranked[1].reason).toBeUndefined();
   });
 
-  it("liked topics rank higher; disliked stories leave the feed", () => {
-    const liked = item("Band wins Grammy", "music", 20);
-    const disliked = item("Football transfer rumours", "sport", 1);
+  it("a star made after the last fetch waits for the next one (no reordering while reading)", () => {
+    const starred = item("Nvidia unveils Blackwell chips for data centres", "ai", 20);
+    const related = item("Nvidia Blackwell chips sell out", "markets", 10);
+    const other = item("Local council approves new park", "uk", 1);
+    const stars = [{ ...reaction(starred, 0, true), starredAt: after }];
+    expect(rankForYou([other, related], buildProfile(stars, fetchedAt))[0].item).toBe(other);
+    // after the next fetch it counts
+    expect(rankForYou([other, related], buildProfile(stars, new Date(Date.now() + 60e3).toISOString()))[0].item).toBe(related);
+  });
+
+  it("likes and dislikes never move or hide stories", () => {
+    const a = item("Band wins Grammy", "music", 6);
+    const b = item("Football transfer rumours", "sport", 6);
+    const none = rankForYou([a, b], buildProfile([], fetchedAt)).map((r) => r.item);
+    const reacted = rankForYou([a, b], buildProfile([{ ...reaction(a, -1), starredAt: before }, { ...reaction(b, 1), starredAt: before }], fetchedAt)).map((r) => r.item);
+    expect(reacted).toEqual(none);
+    expect(reacted).toHaveLength(2);
+  });
+
+  it("starred topics rank higher", () => {
     const music = item("Singer releases album", "music", 6);
     const sport = item("Match report from Saturday", "sport", 6);
-    const ranked = rankForYou([music, sport, disliked], buildProfile([reaction(liked, 1), reaction(disliked, -1)]));
-    expect(ranked.map((r) => r.item)).not.toContain(disliked);
+    const ranked = rankForYou([sport, music], buildProfile([{ ...reaction(item("Band wins Grammy", "music", 20), 0, true), starredAt: before }], fetchedAt));
     expect(ranked[0].item).toBe(music);
-  });
-
-  it("a star weighs more than a like", () => {
-    const p = buildProfile([reaction(item("Mars rover finds water", "science"), 1), reaction(item("Bitcoin price record", "markets"), 0, true)]);
-    expect(p.topics.get("markets")!).toBeGreaterThan(p.topics.get("science")!);
-  });
-
-  it("popular stories (reads + views) get a lift", () => {
-    const a = item("Story A about ferries", "world", 5);
-    const b = item("Story B about trains", "world", 5);
-    const ranked = rankForYou([a, b], buildProfile([]), new Map([[b.id, 40]]));
-    expect(ranked[0].item).toBe(b);
   });
 });
 

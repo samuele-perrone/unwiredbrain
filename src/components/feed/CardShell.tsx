@@ -21,8 +21,8 @@ interface Props {
 }
 
 /**
- * A feed card with its like / dislike / star / share bar. Taps update at once (then save in the background);
- * a dislike folds the card away with an Undo.
+ * A feed card with its like / dislike / star / share bar. Taps update the buttons at once (then save in the
+ * background). Nothing moves or disappears: only stars shape the feed, and only from the next news fetch.
  */
 export function CardShell({ id, title, shareUrl, initial, likes, reason, take = false, comment = "", children }: Props) {
   const [state, setState] = useState<ReactState>(initial);
@@ -43,16 +43,6 @@ export function CardShell({ id, title, shareUrl, initial, likes, reason, take = 
       }
     });
   };
-
-  if (state.vote === -1)
-    return (
-      <div className="rounded-2xl border border-dashed border-line px-4 py-3 flex items-center justify-between gap-3 text-sm text-ink2" role="status">
-        <span className="min-w-0 truncate">Hidden: <span className="text-ink3">{title}</span>. You’ll see fewer stories like it.</span>
-        <button type="button" onClick={() => send({ vote: 0 })} className="press press-sm shrink-0">
-          <Icon name="undo" className="h-4 w-4" /> Undo
-        </button>
-      </div>
-    );
 
   return (
     <article
@@ -77,8 +67,14 @@ export function CardShell({ id, title, shareUrl, initial, likes, reason, take = 
           <span className="sr-only">Like</span>
           {likeCount > 0 && <span className="tabular-nums">{likeCount}</span>}
         </button>
-        <button type="button" aria-pressed={false} aria-label="Dislike: show me fewer like this" onClick={() => send({ vote: -1 })} className="press">
-          <Icon name="dislike" />
+        <button
+          type="button"
+          aria-pressed={state.vote === -1}
+          aria-label="Dislike"
+          onClick={() => send({ vote: state.vote === -1 ? 0 : -1 })}
+          className={`press ${state.vote === -1 ? "press-on-dislike" : ""}`}
+        >
+          <Icon name="dislike" filled={state.vote === -1} />
         </button>
         <button
           type="button"

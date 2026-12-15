@@ -10,7 +10,7 @@ import { Trending } from "@/components/feed/Trending";
 import { ViewTracker } from "@/components/feed/ViewTracker";
 import { GoogleButton } from "@/components/feed/Account";
 import { Icon } from "@/components/feed/icons";
-import { allItems } from "@/lib/news";
+import { loadFeed } from "@/lib/news";
 import { inTopics, leaderboard, searchItems, type FeedItem } from "@/lib/feed";
 import { buildProfile, rankForYou, swipeDeck, type Ranked } from "@/lib/recommend";
 import { counts, likeCounts } from "@/lib/social";
@@ -79,7 +79,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const tab = one(sp.tab) === "latest" ? "latest" : "foryou";
   const n = Math.min(200, Math.max(PAGE, Number(one(sp.n)) || PAGE));
 
-  const [items, viewer, day] = await Promise.all([allItems(), getViewer(), counts(24).catch(() => new Map())]);
+  const [{ items, lastIngestAt }, viewer, day] = await Promise.all([loadFeed(), getViewer(), counts(24).catch(() => new Map())]);
   const week = day.size >= 3 ? day : await counts(168).catch(() => new Map());
   const user = viewer.user;
   const myTopics = user?.topics ?? null;
@@ -88,10 +88,9 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   let pool: FeedItem[] = q ? searchItems(items, q) : inTopics(items, myTopics);
   if (topic) pool = inTopics(q ? pool : items, [topic]);
 
-  const profile = buildProfile(viewer.reactions);
-  const popularity = new Map([...week].map(([id, c]) => [id, c.clicks * 3 + c.views]));
-  const ranked: Ranked<FeedItem>[] =
-    tab === "latest" || q ? pool.filter((i) => !profile.hidden.has(i.id)).map((item) => ({ item, score: 0 })) : rankForYou(pool, profile, popularity);
+  // Only stars shape For you, and only from the news fetch after they were made (likes/dislikes never reorder).
+  const profile = buildProfile(viewer.reactions, lastIngestAt);
+  const ranked: Ranked<FeedItem>[] = tab === "latest" || q ? pool.map((item) => ({ item, score: 0 })) : rankForYou(pool, profile);
   const shown = ranked.slice(0, n);
   const likes = await likeCounts(shown.map((r) => r.item.id)).catch(() => new Map<string, number>());
   const mine = new Map(viewer.reactions.map((r) => [r.itemId, r]));

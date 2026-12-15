@@ -19,8 +19,8 @@ export interface DeckCard {
 const THRESHOLD = 110;
 
 /**
- * First visit: a stack of story cards to swipe (or tap ✕ / ♥, or press ← / →). Each choice is saved as a dislike or
- * like, so the feed underneath is already tuned when the deck is done.
+ * First visit: a stack of today's top stories to swipe (or tap ✕ / ★ / ♥, or press ← / →). Swipes are saved as
+ * likes / dislikes; ★ stars a story, and stars shape the For you feed from the next news fetch.
  */
 export function SwipeDeck({ cards }: { cards: DeckCard[] }) {
   const [index, setIndex] = useState(0);
@@ -81,8 +81,8 @@ export function SwipeDeck({ cards }: { cards: DeckCard[] }) {
     >
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 id="deck-title" className="font-display text-xl font-semibold">New here? Swipe to tune your feed</h2>
-          <p className="text-sm text-ink2">Swipe right (or ♥) on stories you’d read, left (or ✕) on ones you wouldn’t. You can also use the ← → keys.</p>
+          <h2 id="deck-title" className="font-display text-xl font-semibold">New here? Swipe through the top stories</h2>
+          <p className="text-sm text-ink2">Swipe right (or ♥) to like, left (or ✕) to pass, or ← → keys. Tap ★ on the ones you want more of: your feed follows your stars from the next news update.</p>
         </div>
         {!done && (
           <button type="button" onClick={finish} disabled={finishing} className="text-sm text-ink2 underline underline-offset-4 hover:text-ink shrink-0">
@@ -95,7 +95,7 @@ export function SwipeDeck({ cards }: { cards: DeckCard[] }) {
 
       {done ? (
         <div className="rounded-2xl bg-paper border border-line p-6 text-center flex flex-col items-center gap-3">
-          <p className="font-display text-lg font-semibold">{liked ? `Nice: ${liked} liked. Your feed is ready.` : "Got it. Your feed is ready."}</p>
+          <p className="font-display text-lg font-semibold">{liked ? `Nice: ${liked} liked.` : "All done."} Star stories any time to shape your feed.</p>
           <button type="button" onClick={finish} disabled={finishing} className="press press-primary">
             {finishing ? "Loading…" : "Show my feed"}
           </button>

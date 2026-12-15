@@ -54,7 +54,7 @@ test.describe("news feed", () => {
 
   test("first visit: swipe deck with like / not for me buttons, then the feed", async ({ page }) => {
     await page.goto("/");
-    const deck = page.getByRole("region", { name: "New here? Swipe to tune your feed" });
+    const deck = page.getByRole("region", { name: "New here? Swipe through the top stories" });
     await expect(deck).toBeVisible();
     await expect(deck.getByText("1 of")).toBeVisible();
     await deck.getByRole("button", { name: /^Like:/ }).click();
@@ -67,13 +67,13 @@ test.describe("news feed", () => {
     await deck.getByRole("button", { name: "Skip" }).click();
     await expect(deck).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("region", { name: /Swipe to tune/ })).toHaveCount(0);
+    await expect(page.getByRole("region", { name: /Swipe through the top stories/ })).toHaveCount(0);
   });
 
   test("the top card can be dragged off like a real card", async ({ page, isMobile }) => {
     test.skip(isMobile, "mouse drag (touch swipes use the same pointer events)");
     await page.goto("/");
-    const deck = page.getByRole("region", { name: /Swipe to tune/ });
+    const deck = page.getByRole("region", { name: /Swipe through the top stories/ });
     const top = deck.locator("[aria-hidden='false']").first();
     const box = (await top.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + 80);
@@ -94,14 +94,17 @@ test.describe("news feed", () => {
     await clickAndSave(page, octopus.getByRole("button", { name: "Star" }));
     await expect(octopus.getByRole("button", { name: "Starred" })).toHaveAttribute("aria-pressed", "true");
 
+    // a dislike is just a reaction: the story stays put
     const tram = card(page, /Lisbon tram/);
-    await clickAndSave(page, tram.getByRole("button", { name: /Dislike/ }));
-    await expect(page.getByText(/Hidden: .*Lisbon tram/)).toBeVisible();
-    await expect(card(page, /Lisbon tram/)).toHaveCount(0);
+    const dislike = tram.getByRole("button", { name: "Dislike" });
+    await clickAndSave(page, dislike);
+    await expect(dislike).toHaveAttribute("aria-pressed", "true");
+    await expect(card(page, /Lisbon tram/)).toBeVisible();
 
     await page.reload(); // saved for this device
     await expect(card(page, /octopus/).getByRole("button", { name: "Starred" })).toBeVisible();
-    await expect(card(page, /Lisbon tram/)).toHaveCount(0); // disliked stories leave the feed
+    await expect(card(page, /octopus/).getByRole("button", { name: /^Like/ })).toHaveAttribute("aria-pressed", "true");
+    await expect(card(page, /Lisbon tram/).getByRole("button", { name: "Dislike" })).toHaveAttribute("aria-pressed", "true");
 
     await page.goto("/starred");
     await expect(page.getByRole("heading", { name: "Starred", level: 1 })).toBeVisible();
@@ -112,14 +115,19 @@ test.describe("news feed", () => {
     await expect(page.getByText("Nothing starred yet.")).toBeVisible();
   });
 
-  test("For you puts stories related to a starred one first", async ({ page }) => {
-    await page.goto("/?tab=latest");
-    await clickAndSave(page, card(page, /bitcoin miners/).getByRole("button", { name: "Star" }));
-    await expect(card(page, /bitcoin miners/).getByRole("button", { name: "Starred" })).toBeVisible();
+  test("starring, liking and disliking don't reorder For you until the next news fetch", async ({ page, baseURL }) => {
+    await page.context().addCookies([{ name: "ub_onboarded", value: "1", url: baseURL! }]);
     await page.goto("/");
-    await page.getByRole("region", { name: /Swipe to tune/ }).getByRole("button", { name: "Skip" }).click().catch(() => {});
-    const first = page.locator("main article").first();
-    await expect(first).toContainText(/bitcoin|stablecoin/i);
+    const order = () => page.locator("main article").evaluateAll((els) => els.map((e) => e.getAttribute("data-item")));
+    const before = await order();
+    const stablecoin = card(page, /stablecoin/);
+    await clickAndSave(page, stablecoin.getByRole("button", { name: "Star" }));
+    await clickAndSave(page, card(page, /octopus/).getByRole("button", { name: "Dislike" }));
+    await clickAndSave(page, card(page, /jazz label/).getByRole("button", { name: /^Like/ }));
+    expect(await order()).toEqual(before);
+    await page.reload();
+    expect(await order()).toEqual(before); // the fixture's last fetch was before these stars
+    await expect(page.getByText("Related to a story you starred")).toHaveCount(0);
   });
 
   test("Most read board counts article opens", async ({ page, request }) => {
@@ -129,7 +137,7 @@ test.describe("news feed", () => {
     await page.goto("/");
     const board = page.getByRole("region", { name: /Most read|Most talked about/ }).filter({ visible: true }).first();
     await expect(board).toBeVisible();
-    await expect(board.getByRole("link").first()).toContainText("octopus");
+    await expect(board.getByRole("link").filter({ hasText: "octopus" })).toContainText(/\d+ reads?/);
   });
 
   test("sign in, pick topics, keep likes made before signing in, delete the account", async ({ page }, info) => {

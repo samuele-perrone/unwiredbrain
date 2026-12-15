@@ -185,7 +185,7 @@ body {
   font-weight: 500;
   box-shadow: 0 3px 0 var(--line);
   transform: translateY(0);
-  transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease, color 120ms ease;
+  transition: transform 90ms ease, box-shadow 90ms ease;
   cursor: pointer;
 }
 .press:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
@@ -194,6 +194,7 @@ body {
 .press:disabled { opacity: .6; cursor: progress; }
 .press-sm { min-height: 32px; padding: 0 10px; font-size: .85rem; }
 .press-on-like { color: var(--take); border-color: var(--take); background: var(--take-wash); box-shadow: 0 3px 0 color-mix(in srgb, var(--take) 55%, transparent); }
+.press-on-dislike { color: var(--ink); border-color: var(--ink); background: var(--wash); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 45%, transparent); }
 .press-on-star { color: var(--warn); border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--paper)); box-shadow: 0 3px 0 color-mix(in srgb, var(--warn) 55%, transparent); }
 .press-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 50%, var(--line)); padding: 0 18px; }
 .press-primary:hover { color: var(--paper); }

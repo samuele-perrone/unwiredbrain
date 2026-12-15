@@ -45,6 +45,7 @@ async function sql() {
     await q`create table if not exists ub_users (id text primary key, email text not null default '', name text not null default '', picture text, topics jsonb, created_at timestamptz not null default now(), seen_at timestamptz not null default now())`;
     await q`create table if not exists ub_reactions (actor text not null, item_id text not null, vote smallint not null default 0, starred boolean not null default false, item jsonb not null, updated_at timestamptz not null default now(), primary key (actor, item_id))`;
     await q`create index if not exists ub_reactions_item on ub_reactions (item_id)`;
+    await q`alter table ub_reactions add column if not exists starred_at timestamptz`;
     await q`create table if not exists ub_events (key text primary key, item_id text not null, kind text not null, at timestamptz not null default now())`;
     await q`create index if not exists ub_events_at on ub_events (at)`;
   })().catch((e) => {
@@ -133,8 +134,14 @@ export async function deleteUser(id: string) {
 export async function getReactions(actor: string): Promise<Reaction[]> {
   if (!pgOn()) return (await readFile()).reactions.filter((r) => r.actor === actor).sort((a, b) => b.at.localeCompare(a.at));
   const q = await sql();
-  const rows = (await q`select item_id, vote, starred, item from ub_reactions where actor = ${actor} order by updated_at desc limit 500`) as Record<string, unknown>[];
-  return rows.map((r) => ({ itemId: r.item_id as string, vote: Number(r.vote) as Reaction["vote"], starred: Boolean(r.starred), item: r.item as ItemSnapshot }));
+  const rows = (await q`select item_id, vote, starred, starred_at, item from ub_reactions where actor = ${actor} order by updated_at desc limit 500`) as Record<string, unknown>[];
+  return rows.map((r) => ({
+    itemId: r.item_id as string,
+    vote: Number(r.vote) as Reaction["vote"],
+    starred: Boolean(r.starred),
+    ...(r.starred_at ? { starredAt: new Date(r.starred_at as string).toISOString() } : {}),
+    item: r.item as ItemSnapshot,
+  }));
 }
 
 /** Sets a like/dislike (vote) and/or the star on one item for one reader. Returns the new state. */
@@ -143,16 +150,23 @@ export async function react(actor: string, item: ItemSnapshot, change: { vote?: 
     return updateFile((d) => {
       let r = d.reactions.find((x) => x.actor === actor && x.itemId === item.id);
       if (!r) d.reactions.push((r = { actor, itemId: item.id, vote: 0, starred: false, item, at: "" }));
-      Object.assign(r, change, { item, at: new Date().toISOString() });
+      const now = new Date().toISOString();
+      if (change.starred === true && !r.starred) r.starredAt = now;
+      if (change.starred === false) delete r.starredAt;
+      if (change.vote !== undefined) r.vote = change.vote;
+      if (change.starred !== undefined) r.starred = change.starred;
+      Object.assign(r, { item, at: now });
       if (!r.vote && !r.starred) d.reactions = d.reactions.filter((x) => x !== r);
-      return { itemId: r.itemId, vote: r.vote, starred: r.starred, item };
+      return { itemId: r.itemId, vote: r.vote, starred: r.starred, starredAt: r.starredAt, item };
     });
   const q = await sql();
-  const rows = (await q`insert into ub_reactions (actor, item_id, vote, starred, item)
-    values (${actor}, ${item.id}, ${change.vote ?? 0}, ${change.starred ?? false}, ${JSON.stringify(item)}::jsonb)
+  const rows = (await q`insert into ub_reactions (actor, item_id, vote, starred, item, starred_at)
+    values (${actor}, ${item.id}, ${change.vote ?? 0}, ${change.starred ?? false}, ${JSON.stringify(item)}::jsonb, ${change.starred ? new Date().toISOString() : null}::timestamptz)
     on conflict (actor, item_id) do update set
       vote = coalesce(${change.vote ?? null}::smallint, ub_reactions.vote),
       starred = coalesce(${change.starred ?? null}::boolean, ub_reactions.starred),
+      starred_at = case when ${change.starred ?? null}::boolean is null then ub_reactions.starred_at
+                        when ${change.starred ?? null}::boolean then coalesce(ub_reactions.starred_at, now()) else null end,
       item = excluded.item, updated_at = now()
     returning vote, starred`) as Record<string, unknown>[];
   const out = { itemId: item.id, vote: Number(rows[0].vote) as Reaction["vote"], starred: Boolean(rows[0].starred), item };
