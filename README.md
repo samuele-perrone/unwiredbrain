@@ -322,6 +322,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-15.** Google Search Console: domain property `unwiredbrain.com`, verified by a DNS TXT record (`google-site-verification=…` at Squarespace Domains, next to the Mailgun SPF record). Submit `sitemap.xml` there.
+
 - **2026-12-15.** SEO: each topic has its own indexable page **/topics/<id>** ("AI & tech news", own description naming its outlets, canonical, in the sitemap; prebuilt with `generateStaticParams`; unknown topics are a real 404 via `proxy.ts`). Topic chips/links now use these paths (old `/?topic=` links canonicalise to them). Search results (`?q=`) are `noindex, follow`. The feed page lives in `src/components/feed/FeedPage.tsx` (used by `/` and `/topics/[topic]`). Gotcha: Next keeps the previous page hidden for back/forward, so tests count `:visible` cards after client navigation.
 
 - **2026-12-15.** Avatar in the header now opens a menu: name/email, Your account, Starred, **Sign out**. Local JSON store: cross-process lock + atomic writes (tests were flaky; production uses Neon).
