@@ -3,6 +3,7 @@ import { readDB } from "@/lib/store";
 import { isLive } from "@/lib/posts";
 import { postHref } from "@/lib/slug";
 import { SITE_URL } from "@/lib/site";
+import { TOPICS } from "@/lib/topics";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { posts } = await readDB();
@@ -16,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
+    ...TOPICS.map((t) => ({ url: `${SITE_URL}/topics/${t.id}`, changeFrequency: "hourly" as const, priority: 0.9 })),
     { url: `${SITE_URL}/publishers`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.2 },
   ];

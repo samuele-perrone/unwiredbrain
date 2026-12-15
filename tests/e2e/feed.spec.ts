@@ -39,6 +39,22 @@ test.describe("news feed", () => {
     await expectAccessible(page);
   });
 
+  test("SEO: topic pages are indexable with their own title; search results are not", async ({ page, request }) => {
+    await page.goto("/topics/ai");
+    await expect(page).toHaveTitle(/AI & tech news/);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/topics\/ai$/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /latest ai & tech news from .+/i);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(/AI & tech news/);
+    await expectAccessible(page);
+    await page.goto("/?q=bitcoin");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+    await page.goto("/?topic=music");
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/topics\/music$/);
+    expect((await request.get("/topics/nope")).status()).toBe(404);
+    const sitemap = await (await request.get("/sitemap.xml")).text();
+    expect(sitemap).toContain("/topics/music");
+  });
+
   test("news opens the publisher's site in a new tab", async ({ page }) => {
     await page.goto("/");
     const link = card(page, /bitcoin miners/).getByRole("link", { name: /bitcoin miners/ });
@@ -65,9 +81,12 @@ test.describe("news feed", () => {
   test("topic chips and search filter the feed", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: "Music" }).click();
-    await expect(page).toHaveURL(/topic=music/);
-    await expect(page.locator("main article")).toHaveCount(2);
-    await expect(page.locator("main article").first()).toContainText("Music");
+    await expect(page).toHaveURL(/\/topics\/music$/);
+    await expect(page).toHaveTitle(/Music news/);
+    // (Next keeps the previous page hidden for back/forward, so count only what's on screen)
+    const shown = page.locator("main article").filter({ visible: true });
+    await expect(shown).toHaveCount(2);
+    await expect(shown.first()).toContainText("Music");
 
     await page.goto("/");
     await page.getByRole("searchbox", { name: "Search the news" }).fill("octopus");

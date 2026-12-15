@@ -70,7 +70,7 @@ A news site with a social-media feel. **What it is (direction set 2026-12-15):**
 | Facebook + Instagram: "Share to your accounts" panel per published post (Posted → Share to accounts): Facebook Page post with link (free Graph API), Instagram feed post with the square JPEG card + caption, X via "Open in X"; shows what's already shared. Settings → Connect Facebook & Instagram (`src/lib/meta.ts`, `/api/meta/*`) | ✅ code; **needs Meta app keys** |
 | Tests: Vitest unit tests (`tests/unit`, `npm test`) + Playwright on iPhone 17 Pro, iPad mini, desktop Safari, desktop Chrome with axe WCAG 2.2 AA and no-sideways-scroll checks (`tests/e2e`, `npm run test:e2e`, fixture `tests/fixtures/db.json`). GitHub Actions CI (`.github/workflows/ci.yml`) | ✅ 126 unit + 134 e2e passing (18 skipped by design) |
 | Accessibility: WCAG 2.2 AA colours in both themes, skip link, labelled controls, landmarks | ✅ automated axe checks pass |
-| SEO: `sitemap.xml`, `robots.txt` (studio hidden), RSS `/feed.xml`, canonical URLs, Open Graph/Twitter cards, `OpinionNewsArticle` + Organization JSON-LD, default share image | ✅ live |
+| SEO: topic landing pages `/topics/<id>` (2026-12-15), search results noindex, `sitemap.xml` (home, 11 topics, takes, publishers, privacy), `robots.txt` (studio hidden), RSS `/feed.xml`, canonical URLs, Open Graph/Twitter cards, `OpinionNewsArticle` + Organization JSON-LD, default share image | ✅ live |
 | Double-tap guard: an identical website post for the same story within 2 minutes is reused, not duplicated | ✅ |
 | Post to website (public home `/` and post page `/p/[id]`) | ✅ |
 | Voice examples saved on every post (for later auto-drafting) | ✅ stored, used as few-shot examples in drafts |
@@ -321,6 +321,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 ---
 
 ## Changelog
+
+- **2026-12-15.** SEO: each topic has its own indexable page **/topics/<id>** ("AI & tech news", own description naming its outlets, canonical, in the sitemap; prebuilt with `generateStaticParams`; unknown topics are a real 404 via `proxy.ts`). Topic chips/links now use these paths (old `/?topic=` links canonicalise to them). Search results (`?q=`) are `noindex, follow`. The feed page lives in `src/components/feed/FeedPage.tsx` (used by `/` and `/topics/[topic]`). Gotcha: Next keeps the previous page hidden for back/forward, so tests count `:visible` cards after client navigation.
 
 - **2026-12-15.** Avatar in the header now opens a menu: name/email, Your account, Starred, **Sign out**. Local JSON store: cross-process lock + atomic writes (tests were flaky; production uses Neon).
 
