@@ -42,9 +42,16 @@ test.describe("YouTube download tool (Mac)", () => {
     await expect(page.getByLabel("YouTube link")).toHaveValue("https://www.youtube.com/watch?v=jNQXAC9IVRw");
   });
 
-  test("only answers this computer", async ({ request }) => {
+  test("only answers this computer, and only its own page can quit it", async ({ page, request }) => {
     expect((await request.get(`${TOOL}/`, { headers: { Host: "evil.example" } })).status()).toBe(403);
     expect((await request.post(`${TOOL}/api/info`)).status()).toBe(405);
+    // Another website's form can't stop the tool (the real Quit is checked by hand: it would stop the test server).
+    expect((await request.post(`${TOOL}/api/quit`)).status()).toBe(403);
+    expect((await request.post(`${TOOL}/api/quit`, { headers: { Origin: "https://evil.example" } })).status()).toBe(403);
+    // The open tab keeps the app alive with a ping, and offers Quit.
+    expect((await request.get(`${TOOL}/api/ping`)).status()).toBe(204);
+    await page.goto(`${TOOL}/`);
+    await expect(page.getByRole("button", { name: "Quit" })).toBeVisible();
   });
 
   test("is gone from the live studio", async ({ page }) => {

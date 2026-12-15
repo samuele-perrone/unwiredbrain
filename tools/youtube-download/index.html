@@ -32,7 +32,8 @@
   ul a b { font-weight: 600; }
   ul a span { font-size: .8rem; color: var(--ink3); }
   [hidden] { display: none !important; }
-  footer { font-size: .8rem; color: var(--ink3); }
+  footer { font-size: .8rem; color: var(--ink3); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: .35rem .8rem; font-size: .85rem; }
 </style>
 </head>
 <body>
@@ -63,7 +64,7 @@
     <p id="status" class="muted" role="status">The file is downloaded and converted first, so it can take a minute to start.</p>
   </section>
 
-  <footer>Runs on this Mac only. Files go to your Downloads folder.</footer>
+  <footer><span>Runs on this Mac only. Files go to your Downloads folder.</span> <button id="quit" type="button" class="ghost">Quit</button></footer>
 </main>
 <script>
   const $ = (id) => document.getElementById(id);
@@ -101,11 +102,27 @@
       $("status").textContent = "The file is downloaded and converted first, so it can take a minute to start.";
       $("result").hidden = false;
     } catch {
-      showError("Couldn't reach the tool. Is its Terminal window still open?");
+      showError("Couldn't reach the tool. Open Unwired Brain YouTube Download again from Applications.");
     } finally {
       $("go").disabled = false;
       $("go").textContent = "Get formats";
     }
+  });
+
+  // Tell the tool this tab is still open (the app quits itself a few minutes after the tab closes).
+  const stopped = (msg) => {
+    document.querySelector("main").innerHTML = "";
+    const p = document.createElement("p");
+    p.className = "alert";
+    p.setAttribute("role", "status");
+    p.textContent = msg;
+    document.querySelector("main").append(p);
+  };
+  const ping = () => fetch("/api/ping").catch(() => stopped("The YouTube download tool has closed. Open it again from Applications to keep going."));
+  setInterval(ping, 20_000);
+  $("quit").addEventListener("click", async () => {
+    await fetch("/api/quit", { method: "POST" }).catch(() => {});
+    stopped("Stopped. Open Unwired Brain YouTube Download from Applications to use it again.");
   });
 
   // Back here after a failed download: show why, keep the link.

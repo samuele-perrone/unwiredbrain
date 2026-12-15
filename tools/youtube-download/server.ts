@@ -1,8 +1,9 @@
 /**
  * Unwired Brain · YouTube download, as a standalone tool for any Mac.
- * Needs only Node 22.18+ (no npm install): `node tools/youtube-download/server.ts`, or double-click
- * "YouTube Download.command". Opens http://127.0.0.1:4545 in the browser. Only this computer can reach it.
- * Shares its logic with the studio page (src/lib/youtube.ts + src/lib/ytdlp-core.ts).
+ * Needs only Node 22.18+ (no npm install). Packaged as "Unwired Brain YouTube Download.app" (npm run package:youtube),
+ * or run from the repo with `npm run youtube`. Opens http://127.0.0.1:4545 in the browser. Only this computer can reach it.
+ * In the app (UB_APP=1) it quits by itself a few minutes after its browser tab is closed, or with the page's Quit button.
+ * Logic lives in src/lib/youtube.ts + src/lib/ytdlp-core.ts (unit tested).
  */
 import { exec } from "node:child_process";
 import { createReadStream } from "node:fs";
@@ -19,6 +20,12 @@ const ID = /^[A-Za-z0-9_-]{11}$/;
 const MIME: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", opus: "audio/ogg", wav: "audio/wav" };
 const page = readFile(join(import.meta.dirname, "index.html"), "utf8");
 const logo = markSvg({ color: "currentColor", pad: 0.08 });
+const APP = process.env.UB_APP === "1";
+const IDLE_MS = Number(process.env.UB_IDLE_MS) || 3 * 60_000; // browsers slow background tabs' timers to once a minute, so allow a few missed pings
+
+let active = 0; // downloads in progress
+let lastPing = Date.now();
+const quit = () => setTimeout(() => process.exit(0), 200);
 
 const send = (res: ServerResponse, status: number, type: string, body: string) => {
   res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
@@ -30,7 +37,19 @@ const server = createServer(async (req, res) => {
   // Only answer requests addressed to this computer (blocks other sites' pages poking the local port by DNS tricks).
   if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(req.headers.host ?? "")) return send(res, 403, "text/plain", "Forbidden");
   try {
+    if (url.pathname === "/api/quit" && req.method === "POST") {
+      // Only this page may stop the tool (a form on another website would send its own Origin).
+      if (req.headers.origin !== `http://${req.headers.host}`) return send(res, 403, "text/plain", "Forbidden");
+      send(res, 200, "text/plain", "Stopped");
+      return quit();
+    }
     if (req.method !== "GET") return send(res, 405, "text/plain", "Method not allowed");
+
+    if (url.pathname === "/api/ping") {
+      lastPing = Date.now();
+      res.writeHead(204, { "Cache-Control": "no-store" }).end();
+      return;
+    }
 
     if (url.pathname === "/") return send(res, 200, "text/html; charset=utf-8", (await page).replace("<!--LOGO-->", logo));
 
@@ -45,9 +64,11 @@ const server = createServer(async (req, res) => {
       };
       if (!ID.test(v) || !opt) return back("That link or format isn't valid.");
       let file;
+      active++;
       try {
         file = await downloadFile(opt, v, 30 * 60_000);
       } catch (e) {
+        active--;
         return back((e as Error).message);
       }
       res.writeHead(200, {
@@ -57,7 +78,11 @@ const server = createServer(async (req, res) => {
         "Cache-Control": "no-store",
       });
       const stream = createReadStream(file.path);
-      stream.on("close", () => void file.cleanup());
+      stream.on("close", () => {
+        active--;
+        lastPing = Date.now();
+        void file.cleanup();
+      });
       stream.pipe(res);
       return;
     }
@@ -70,13 +95,18 @@ const server = createServer(async (req, res) => {
 });
 
 server.on("error", (e: NodeJS.ErrnoException) => {
-  if (e.code === "EADDRINUSE") console.error(`Port ${PORT} is busy: the tool is probably already running. Open http://${HOST}:${PORT}`);
-  else console.error(e);
+  if (e.code === "EADDRINUSE") {
+    // Already running (opened twice): just bring its page up.
+    console.error(`Port ${PORT} is busy: the tool is probably already running. Open http://${HOST}:${PORT}`);
+    if (APP) return void exec(`open http://${HOST}:${PORT}`, () => process.exit(0));
+  } else console.error(e);
   process.exit(1);
 });
 
 server.listen(PORT, HOST, () => {
   const link = `http://${HOST}:${PORT}`;
-  console.log(`\n  Unwired Brain · YouTube download\n  ${link}\n\n  Leave this window open while you use it. Press Ctrl+C to stop.\n`);
+  console.log(`\n  Unwired Brain · YouTube download\n  ${link}\n\n  ${APP ? `Started ${new Date().toISOString()}` : "Leave this window open while you use it. Press Ctrl+C to stop."}\n`);
   if (process.platform === "darwin" && !process.env.NO_OPEN) exec(`open ${link}`);
 });
+
+if (APP) setInterval(() => active === 0 && Date.now() - lastPing > IDLE_MS && process.exit(0), Math.min(15_000, IDLE_MS / 2)).unref();

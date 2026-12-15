@@ -1,34 +1,95 @@
 /**
- * Builds the shareable disk image of the Mac YouTube tool: `dist/Unwired-Brain-YouTube-Download.dmg` (macOS only: uses hdiutil).
- * The tool shares code with src/lib; this copies those files into the image's own `lib/` and points the imports there,
- * so it runs on its own. Run: `npm run package:youtube`.
+ * Builds the Mac YouTube tool as a single app, "Unwired Brain YouTube Download.app", inside a disk image
+ * (`dist/Unwired-Brain-YouTube-Download.dmg`) with an Applications shortcut to drag it onto. macOS only (hdiutil,
+ * iconutil, codesign). The tool shares code with src/lib; this copies those files into the app and points the imports
+ * there, so the app runs on its own. Run: `npm run package:youtube`.
  */
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import sharp from "sharp";
+import { MARK_DOT, MARK_PATHS, MARK_STROKE, MARK_VIEWBOX } from "../src/lib/brand-mark-svg.ts";
+
+const APP_NAME = "Unwired Brain YouTube Download";
+const VERSION = "1.1.0";
 
 const root = join(import.meta.dirname, "..");
 const tool = join(root, "tools/youtube-download");
 const dist = join(root, "dist");
-const folder = "Unwired Brain YouTube Download";
 const stage = join(dist, "dmg");
-const out = join(stage, folder);
+const app = join(stage, `${APP_NAME}.app`);
+const contents = join(app, "Contents");
+const res = join(contents, "Resources");
 const dmg = join(dist, "Unwired-Brain-YouTube-Download.dmg");
 
 rmSync(stage, { recursive: true, force: true });
 rmSync(dmg, { force: true });
-rmSync(join(dist, "Unwired-Brain-YouTube-Download.zip"), { force: true });
-mkdirSync(join(out, "lib"), { recursive: true });
+for (const d of [join(contents, "MacOS"), join(res, "app", "lib")]) mkdirSync(d, { recursive: true });
 
-for (const f of ["index.html", "package.json", "README.md", "YouTube Download.command"]) cpSync(join(tool, f), join(out, f));
-chmodSync(join(out, "YouTube Download.command"), 0o755);
-for (const f of ["youtube.ts", "ytdlp-core.ts", "brand-mark-svg.ts"]) cpSync(join(root, "src/lib", f), join(out, "lib", f));
-
+// The tool itself, with its src/lib imports pointed at its own lib/ folder.
+for (const f of ["index.html", "package.json", "README.md"]) cpSync(join(tool, f), join(res, "app", f));
+for (const f of ["youtube.ts", "ytdlp-core.ts", "brand-mark-svg.ts"]) cpSync(join(root, "src/lib", f), join(res, "app", "lib", f));
 const server = readFileSync(join(tool, "server.ts"), "utf8").replaceAll("../../src/lib/", "./lib/");
 if (/from "\.\.\//.test(server)) throw new Error("server.ts still points into src/lib");
-writeFileSync(join(out, "server.ts"), server);
+writeFileSync(join(res, "app", "server.ts"), server);
 
-// The image opens as a window with the tool's folder and an Applications shortcut to drag it onto.
+cpSync(join(tool, "launcher.sh"), join(contents, "MacOS", "launcher"));
+chmodSync(join(contents, "MacOS", "launcher"), 0o755);
+
+writeFileSync(
+  join(contents, "Info.plist"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>${APP_NAME}</string>
+  <key>CFBundleDisplayName</key><string>${APP_NAME}</string>
+  <key>CFBundleIdentifier</key><string>com.unwiredbrain.youtube-download</string>
+  <key>CFBundleVersion</key><string>${VERSION}</string>
+  <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleExecutable</key><string>launcher</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>LSMinimumSystemVersion</key><string>12.0</string>
+  <key>LSUIElement</key><true/>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Unwired Brain · unwiredbrain.com</string>
+</dict>
+</plist>
+`,
+);
+
+// App icon: the brain mark on a white macOS-style tile, with a red download badge.
+const [vx, vy, vw] = MARK_VIEWBOX.split(" ").map(Number);
+const paths = MARK_PATHS.map((d) => `<path d="${d}"/>`).join("");
+const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs><filter id="s" x="-10%" y="-10%" width="120%" height="130%"><feDropShadow dx="0" dy="12" stdDeviation="14" flood-opacity=".28"/></filter></defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#ffffff" filter="url(#s)"/>
+  <svg x="210" y="190" width="560" height="560" viewBox="${vx} ${vy} ${vw} ${vw}">
+    <g fill="none" stroke="#0a0b0b" stroke-width="${MARK_STROKE}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>
+    <circle cx="${MARK_DOT.cx}" cy="${MARK_DOT.cy}" r="${MARK_DOT.r}" fill="#0a0b0b"/>
+  </svg>
+  <circle cx="740" cy="740" r="132" fill="#c4161c" stroke="#ffffff" stroke-width="22"/>
+  <path d="M740 668 V800 M690 752 L740 802 L790 752" fill="none" stroke="#ffffff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+const iconset = join(dist, "AppIcon.iconset");
+rmSync(iconset, { recursive: true, force: true });
+mkdirSync(iconset);
+for (const size of [16, 32, 128, 256, 512]) {
+  for (const scale of [1, 2]) {
+    const px = size * scale;
+    await sharp(Buffer.from(iconSvg)).resize(px, px).png().toFile(join(iconset, `icon_${size}x${size}${scale === 2 ? "@2x" : ""}.png`));
+  }
+}
+execFileSync("iconutil", ["-c", "icns", iconset, "-o", join(res, "AppIcon.icns")]);
+rmSync(iconset, { recursive: true, force: true });
+
+// Ad-hoc signature: not a paid Apple certificate, but keeps macOS from calling the app "damaged".
+execFileSync("codesign", ["--force", "--deep", "--sign", "-", app]);
+
+// The disk image opens as a window with the app and an Applications shortcut to drag it onto.
 symlinkSync("/Applications", join(stage, "Applications"));
-execFileSync("hdiutil", ["create", "-quiet", "-volname", folder, "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO", "-ov", dmg]);
-console.log(`Built ${dmg}`);
+execFileSync("hdiutil", ["create", "-quiet", "-volname", APP_NAME, "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO", "-ov", dmg]);
+// The staging folder holds a link to /Applications: remove it so nothing (tsc, eslint, Spotlight) wanders in.
+rmSync(stage, { recursive: true, force: true });
+console.log(`Built ${dmg} (${APP_NAME}.app ${VERSION})`);
