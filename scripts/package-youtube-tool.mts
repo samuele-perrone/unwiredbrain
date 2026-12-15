@@ -1,8 +1,14 @@
 /**
  * Builds the Mac YouTube tool as a single app, "Unwired Brain YouTube Download.app", inside a disk image
- * (`dist/Unwired-Brain-YouTube-Download.dmg`) with an Applications shortcut to drag it onto. macOS only (hdiutil,
+ * (`dist/Unwired-Brain-YouTube-Download.dmg`) with an Applications shortcut to drag it onto. macOS only (clang, hdiutil,
  * iconutil, codesign). The tool shares code with src/lib; this copies those files into the app and points the imports
  * there, so the app runs on its own. Run: `npm run package:youtube`.
+ *
+ * Signing, so the app opens straight away on any Mac (no "Apple could not verify" warning):
+ * - Uses the "Developer ID Application" certificate in the keychain (or UB_SIGN_ID), with the hardened runtime.
+ * - Notarizes with Apple and staples the ticket to the app and the disk image, using the notarytool keychain profile
+ *   UB_NOTARY_PROFILE (default "youtube-download"; create it once with `xcrun notarytool store-credentials`).
+ * - Without a certificate it falls back to an ad-hoc signature (macOS then asks once: Privacy & Security → Open Anyway).
  */
 import { execFileSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -11,7 +17,7 @@ import sharp from "sharp";
 import { MARK_DOT, MARK_PATHS, MARK_STROKE, MARK_VIEWBOX } from "../src/lib/brand-mark-svg.ts";
 
 const APP_NAME = "Unwired Brain YouTube Download";
-const VERSION = "1.1.0";
+const VERSION = "1.2.0";
 
 const root = join(import.meta.dirname, "..");
 const tool = join(root, "tools/youtube-download");
@@ -33,8 +39,10 @@ const server = readFileSync(join(tool, "server.ts"), "utf8").replaceAll("../../s
 if (/from "\.\.\//.test(server)) throw new Error("server.ts still points into src/lib");
 writeFileSync(join(res, "app", "server.ts"), server);
 
-cpSync(join(tool, "launcher.sh"), join(contents, "MacOS", "launcher"));
-chmodSync(join(contents, "MacOS", "launcher"), 0o755);
+// A compiled launcher (Intel + Apple silicon) that runs Resources/launcher.sh: notarization needs a real binary.
+cpSync(join(tool, "launcher.sh"), join(res, "launcher.sh"));
+chmodSync(join(res, "launcher.sh"), 0o755);
+execFileSync("clang", ["-arch", "arm64", "-arch", "x86_64", "-mmacosx-version-min=12.0", "-O2", "-Wall", "-o", join(contents, "MacOS", "launcher"), join(tool, "launcher.c")]);
 
 writeFileSync(
   join(contents, "Info.plist"),
@@ -84,12 +92,48 @@ for (const size of [16, 32, 128, 256, 512]) {
 execFileSync("iconutil", ["-c", "icns", iconset, "-o", join(res, "AppIcon.icns")]);
 rmSync(iconset, { recursive: true, force: true });
 
-// Ad-hoc signature: not a paid Apple certificate, but keeps macOS from calling the app "damaged".
-execFileSync("codesign", ["--force", "--deep", "--sign", "-", app]);
+// Sign: Developer ID + hardened runtime + secure timestamp when the certificate is here, else ad-hoc.
+const identity =
+  process.env.UB_SIGN_ID ||
+  /"(Developer ID Application: [^"]+)"/.exec(execFileSync("security", ["find-identity", "-v", "-p", "codesigning"], { encoding: "utf8" }))?.[1];
+const profile = process.env.UB_NOTARY_PROFILE || "youtube-download";
+const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { stdio: "inherit" });
+if (identity) {
+  console.log(`Signing with ${identity}`);
+  run("codesign", ["--force", "--options", "runtime", "--timestamp", "--sign", identity, app]);
+} else {
+  console.warn("No Developer ID Application certificate: ad-hoc signature (macOS will ask once before opening).");
+  run("codesign", ["--force", "--deep", "--sign", "-", app]);
+}
+run("codesign", ["--verify", "--deep", "--strict", app]);
+
+let notarize = false;
+if (identity && process.env.UB_NOTARIZE !== "0") {
+  try {
+    execFileSync("xcrun", ["notarytool", "history", "--keychain-profile", profile], { stdio: "ignore" });
+    notarize = true;
+  } catch {
+    console.warn(`No notarytool profile "${profile}": signed but not notarized. See the comment at the top of this script.`);
+  }
+}
+const notarizeAndStaple = (file: string, upload = file) => {
+  console.log(`Notarizing ${upload.split("/").pop()} with Apple (usually 1-5 minutes)…`);
+  run("xcrun", ["notarytool", "submit", upload, "--keychain-profile", profile, "--wait"]);
+  run("xcrun", ["stapler", "staple", file]);
+};
+if (notarize) {
+  // The app first (so it opens offline once copied out of the disk image), then the disk image itself.
+  const zip = join(dist, "app-for-notary.zip");
+  run("ditto", ["-c", "-k", "--keepParent", app, zip]);
+  notarizeAndStaple(app, zip);
+  rmSync(zip, { force: true });
+}
 
 // The disk image opens as a window with the app and an Applications shortcut to drag it onto.
 symlinkSync("/Applications", join(stage, "Applications"));
 execFileSync("hdiutil", ["create", "-quiet", "-volname", APP_NAME, "-srcfolder", stage, "-fs", "HFS+", "-format", "UDZO", "-ov", dmg]);
+if (identity) run("codesign", ["--force", "--timestamp", "--sign", identity, dmg]);
+if (notarize) notarizeAndStaple(dmg);
 // The staging folder holds a link to /Applications: remove it so nothing (tsc, eslint, Spotlight) wanders in.
 rmSync(stage, { recursive: true, force: true });
-console.log(`Built ${dmg} (${APP_NAME}.app ${VERSION})`);
+console.log(`Built ${dmg} (${APP_NAME}.app ${VERSION}; ${notarize ? "signed + notarized" : identity ? "signed, NOT notarized" : "ad-hoc signed"})`);

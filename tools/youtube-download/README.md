@@ -6,8 +6,7 @@ A small Unwired Brain tool: paste a YouTube link and download the video (MP4 at 
 
 1. Install **Node.js 22.18 or newer** once, from https://nodejs.org (or `brew install node`). If it's missing, the app tells you and offers the download page.
 2. Open **Unwired-Brain-YouTube-Download.dmg** and drag **Unwired Brain YouTube Download** onto **Applications**. Then eject the disk image.
-3. Open **Unwired Brain YouTube Download** from Applications (or Launchpad / Spotlight). Your browser opens the tool at **http://127.0.0.1:4545**.
-   - The first time, macOS may block it because it isn't from the App Store: go to System Settings → Privacy & Security, scroll down and click **Open Anyway** (or right-click the app → **Open** → **Open**).
+3. Open **Unwired Brain YouTube Download** from Applications (or Launchpad / Spotlight). Your browser opens the tool at **http://127.0.0.1:4545**. The app is signed with Unwired Brain's Apple Developer ID and notarized by Apple, so it opens straight away (macOS may just ask "Are you sure you want to open it?" the first time).
 4. When you're done, click **Quit** at the bottom of the page, or just close the tab: the app closes itself a few minutes later. It has no Dock icon or window of its own; opening it again brings the page back.
 
 From a copy of the whole Unwired Brain repo you can also run `npm run youtube` (stays running until you press Ctrl+C). Log file: `~/Library/Logs/Unwired Brain YouTube Download.log`.

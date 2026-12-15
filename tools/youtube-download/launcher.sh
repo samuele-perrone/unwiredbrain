@@ -1,7 +1,7 @@
 #!/bin/bash
 # Unwired Brain YouTube Download.app: finds Node, starts the local tool, which opens its page in the browser.
-# Packaged as Contents/MacOS/launcher by scripts/package-youtube-tool.mts. Log: ~/Library/Logs/Unwired Brain YouTube Download.log
-APP_DIR="$(cd "$(dirname "$0")/../Resources/app" && pwd)"
+# Packaged as Contents/Resources/launcher.sh (run by the compiled Contents/MacOS/launcher) by scripts/package-youtube-tool.mts. Log: ~/Library/Logs/Unwired Brain YouTube Download.log
+APP_DIR="$(cd "$(dirname "$0")/app" && pwd)"
 LOG="$HOME/Library/Logs/Unwired Brain YouTube Download.log"
 
 # Apps opened from Finder don't get the Terminal's PATH, so look where Node usually lives.
