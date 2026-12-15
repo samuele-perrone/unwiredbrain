@@ -138,6 +138,7 @@ test.describe("news feed", () => {
     const board = page.getByRole("region", { name: /Most read|Most talked about/ }).filter({ visible: true }).first();
     await expect(board).toBeVisible();
     await expect(board.getByRole("link").filter({ hasText: "octopus" })).toContainText(/\d+ reads?/);
+    await expect(board).not.toContainText(/\d+ views?/); // view counts aren't shown
   });
 
   test("sign in, pick topics, keep likes made before signing in, delete the account", async ({ page }, info) => {

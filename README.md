@@ -311,6 +311,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-15.** Most read board no longer shows view counts (Sam); views still count towards the order, reads are still shown.
+
 - **2026-12-15.** Feed rule change (Sam): **likes and dislikes no longer hide or reorder anything** (dislike is a toggle like the heart); **only stars shape For you, and only from the next news fetch** (no reordering while reading). Read counts no longer affect For you. Swipe deck copy updated. Fixed a bug where starring a story cleared its like (local file store).
 
 - **2026-12-15.** **New purpose: the home page is now a social-style news feed** for readers (built and tested locally, not deployed yet). Latest news from reputable outlets in every topic, deduplicated; topic chips, search, For you / Latest / Starred; like / dislike / star (works without an account, moves to the account on sign-in); stars and likes rank related stories first ("Related to a story you starred"); first-visit Tinder-style swipe deck with tactile ✕ ★ ♥ buttons; Most read leaderboard from article opens and views (cookieless counting); Sign in with Google (dormant until the OAuth client exists) with Your topics and Delete account; Sam's takes stay in the feed as "Take" cards. Header: avatar / Sign in + theme; social links and Studio moved to the footer. Privacy policy updated (accounts, reactions, counts). Comments postponed. Tests: 3 new unit files (feed, ranking, sign-in), new `tests/e2e/feed.spec.ts` (deck, drag, reactions, Starred, topics, search, Most read, sign-in, topics, delete account).

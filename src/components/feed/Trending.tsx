@@ -9,7 +9,8 @@ export function Trending({ leaders, title, layout }: { leaders: Leader<FeedItem>
   if (!leaders.length) return null;
   const id = `trending-${layout}`;
   const stat = (l: Leader<FeedItem>) =>
-    l.clicks ? `${l.clicks} ${l.clicks === 1 ? "read" : "reads"}` : l.views ? `${l.views} ${l.views === 1 ? "view" : "views"}` : l.item.coverage ? `${l.item.coverage + 1} outlets` : "";
+    // View counts are still used for the order but not shown (Sam, 2026-12-15).
+    l.clicks ? `${l.clicks} ${l.clicks === 1 ? "read" : "reads"}` : l.item.coverage ? `${l.item.coverage + 1} outlets` : "";
 
   if (layout === "row")
     return (
