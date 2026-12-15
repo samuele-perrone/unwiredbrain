@@ -6,7 +6,7 @@ import type { Story } from "@/lib/types";
 describe("card pictures", () => {
   it("searches photos by the headline's ordinary words, not names or filler", () => {
     expect(photoQuery("Bitcoin miners move rigs to Iceland geothermal plants")).toBe("geothermal bitcoin miners");
-    expect(photoQuery("Taylor Swift announces stadium tour")).toBe("announces stadium tour");
+    expect(photoQuery("Taylor Swift announces stadium tour")).toBe("stadium tour");
     expect(photoQuery("NHS waiting lists fall")).toBe("waiting lists fall");
     expect(photoQuery("Why it’s not over")).toBe("");
   });
@@ -42,7 +42,7 @@ describe("real pictures of the story's subject", () => {
     const { entityCandidates } = await import("@/lib/pictures");
     expect(entityCandidates("McLaren reveal Lambiase start date as Red Bull confirm new racing structure")).toEqual(["Red Bull", "Lambiase"]);
     expect(entityCandidates("McLaren reveal Lambiase start date", "Earlier today McLaren confirmed it.")).toEqual(["McLaren", "Lambiase"]);
-    expect(entityCandidates("Trump to host day two of G20 after summit")).toEqual(["G20"]);
+    expect(entityCandidates("Trump to host day two of G20 after summit")).toEqual(["Donald Trump", "G20"]);
     expect(entityCandidates("Donald Trump hosts G20")).toEqual(["Donald Trump", "G20"]);
     expect(entityCandidates("Apple delays Watch features")).toEqual(["Apple Inc."]); // known brand names go to the company's article
     expect(entityCandidates("Ending e-bike chaos is a win for Londoners")).toEqual(["Londoners"]);
@@ -67,11 +67,32 @@ describe("picture relevance checks", () => {
     expect(plausibleSubject("American electronic music duo", "music", false)).toBe(true);
     expect(plausibleSubject("Genus of plants", "science", false)).toBe(false);
     expect(plausibleSubject("Argentine footballer (born 1987)", "sport", false)).toBe(true);
+    expect(plausibleSubject("Respiratory organ of fish", "music", false)).toBe(false);
+    expect(plausibleSubject("Century from 1901 to 2000", "entertainment", false)).toBe(false);
   });
   it("keyword photos must mention every search word", async () => {
     const { titleMatches } = await import("@/lib/pictures");
     expect(titleMatches("Hverir Geothermal Area, Iceland", "geothermal")).toBe(true);
     expect(titleMatches("Neelides sp. as imagined by H. R. Giger", "forests tomorrow")).toBe(false);
     expect(titleMatches("Smartphone apps on a table", "smartphone apps")).toBe(true);
+  });
+});
+
+describe("names from the summary and Title Case headlines", () => {
+  it("uses the summary's full names that match the headline", async () => {
+    const { entityCandidates } = await import("@/lib/pictures");
+    expect(entityCandidates("Malins set to leave Saracens for Lyon", "Saracens back Max Malins will join French club Lyon at the end of the season.")).toEqual(
+      expect.arrayContaining(["Max Malins", "Saracens", "Lyon"]),
+    );
+    expect(entityCandidates("Malins set to leave Saracens for Lyon", "Saracens back Max Malins will join French club Lyon.")[0]).toBe("Max Malins");
+  });
+  it("ignores Title Case capitals and finds the people in the summary", async () => {
+    const { entityCandidates, isTitleCase, photoQuery } = await import("@/lib/pictures");
+    const t = "Billy Joel Returns To The Stage To Perform Classics In Rare Performance";
+    expect(isTitleCase(t)).toBe(true);
+    expect(isTitleCase("Ending e-bike chaos is a win for Londoners")).toBe(false);
+    expect(isTitleCase("Malins set to leave Saracens for Lyon")).toBe(false);
+    expect(entityCandidates(t, "The Piano Man, Billy Joel, played a surprise set in New York on Saturday.")).toEqual(["Billy Joel"]);
+    expect(photoQuery("Drake Announces Christmastime Livestream Giving Away Cash", "The rapper will stream a holiday concert online.")).toBe("holiday concert rapper");
   });
 });

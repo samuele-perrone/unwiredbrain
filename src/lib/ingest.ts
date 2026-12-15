@@ -175,7 +175,7 @@ export async function addPhotos(limit = 60) {
   const found: { id: string; photo: Story["photo"] }[] = [];
   for (let i = 0; i < todo.length; i += 4) {
     const batch = await Promise.allSettled(
-      todo.slice(i, i + 4).map(async (s) => ({ id: s.id, photo: (await findRealPhoto(s.title, s.summary, s.topic)) ?? (await findStockPhoto(s.id, s.title)) })),
+      todo.slice(i, i + 4).map(async (s) => ({ id: s.id, photo: (await findRealPhoto(s.title, s.summary, s.topic)) ?? (await findStockPhoto(s.id, s.title, s.summary)) })),
     );
     for (const r of batch) if (r.status === "fulfilled") found.push(r.value);
     if (batch.some((r) => r.status === "rejected" && /rate limit/.test(String(r.reason)))) break;

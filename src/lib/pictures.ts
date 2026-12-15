@@ -38,15 +38,22 @@ const STOP = new Set(
     "than more how why what who when where which watch live latest news update updates video here now just get gets got first year years week day " +
     "today could would may might can not but all you your out back up down off our we they their them his her he she i me my us one two three four " +
     "five ten top best big bigger biggest record set sets make makes made take takes took plan plans report reports reportedly amid despite against " +
-    "between under during before again still also only even very much many most some any every per via vs versus").split(" "),
+    "between under during before again still also only even very much many most some any every per via vs versus " +
+    "announce announces announced becomes become became declared declare rejects reject really coming comes come useful " +
+    "assist grateful leave leaves leaving returns return signs sign lead leads shares share opened opens tells tell found " +
+    "finds begin begins began faith executive sources source notion losing better fighting everything know secret project " +
+    "classic rare perform performs performance agrees agree answer questions confirms confirm reveals reveal launches launch " +
+    "gets getting giving give gives wants want need needs using use used help helps think says thing things people").split(" "),
 );
 
 /**
  * Photo search words from a headline: the longest ordinary words (not names, not numbers, not filler), at most 3.
  * Names are left out because a stock photo of "Taylor Swift" would be someone else.
  */
-export function photoQuery(title: string): string {
-  const words = title
+export function photoQuery(title: string, summary = ""): string {
+  // A Title Case headline hides which words are names: search with the summary's first sentence instead.
+  const text = isTitleCase(title) && summary ? (summary.split(/(?<=[.!?])\s/)[0] ?? summary) : title;
+  const words = text
     .replace(/[‘’'"“”]/g, "")
     .split(/[^A-Za-z-]+/)
     .filter(Boolean);
@@ -104,52 +111,86 @@ export const ALIASES: Record<string, string> = {
   nato: "NATO",
   un: "United Nations",
   eu: "European Union",
+  trump: "Donald Trump",
+  starmer: "Keir Starmer",
+  putin: "Vladimir Putin",
+  zelensky: "Volodymyr Zelenskyy",
+  zelenskyy: "Volodymyr Zelenskyy",
+  musk: "Elon Musk",
+  biden: "Joe Biden",
+  farage: "Nigel Farage",
+  "no 10": "10 Downing Street",
 };
 
 const NOT_ENTITIES = new Set(
   "monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december christmas easter sign watch live breaking exclusive update new why how what".split(" "),
 );
-const JOINERS = new Set(["of", "for", "the", "de", "&"]); // not "and": "Labour and Reform" is two names
+const JOINERS = new Set(["of", "the", "de", "&"]); // not "and"/"for": "Labour and Reform", "Saracens for Lyon" are two names
 
-/**
- * Named subjects in a headline worth looking up (people, teams, companies, places), longest first, at most 3.
- * The headline's first word only counts when it's clearly a name: part of a longer name ("Red Bull …") or written
- * with a capital in the middle of the summary too (so "Ending …" or "Apple …" in a sentence-case headline is judged
- * by how the article itself writes it).
- */
-export function entityCandidates(title: string, summary = ""): string[] {
-  const words = title.replace(/[‘’“”"]/g, "'").split(/\s+/).map((w) => w.replace(/^[^\w&]+|[^\w&.]+$/g, "").replace(/'s$/, ""));
-  const runs: { text: string; start: number }[] = [];
+/** Title Case headlines ("Billy Joel Returns To The Stage") capitalise every word, so capitals say nothing about names. */
+export function isTitleCase(title: string): boolean {
+  // Small words that Title Case styles leave lowercase ("to", "for", "of") don't count either way.
+  const minor = new Set("a an and as at but by for in of on or the to vs via".split(" "));
+  const ws = title.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !minor.has(w.toLowerCase()));
+  return ws.length >= 4 && ws.filter((w) => /^[A-Z]/.test(w)).length / ws.length >= 0.8;
+}
+
+interface Run {
+  text: string;
+  start: number;
+  /** Starts a sentence, where every word has a capital anyway. */
+  sentenceStart: boolean;
+}
+
+/** Runs of capitalised words ("Bank of England", "Joe Root") in a piece of text. */
+function capitalRuns(text: string): Run[] {
+  const tokens = text.replace(/[‘’“”"]/g, "'").split(/\s+/).filter(Boolean);
+  const runs: Run[] = [];
   let cur: string[] = [];
   let start = 0;
+  let sentenceStart = false;
   const flush = () => {
     while (cur.length && JOINERS.has(cur.at(-1)!.toLowerCase())) cur.pop();
-    if (cur.length) runs.push({ text: cur.join(" "), start });
+    if (cur.length) runs.push({ text: cur.join(" "), start, sentenceStart });
     cur = [];
   };
-  words.forEach((w, i) => {
+  tokens.forEach((raw, i) => {
+    const w = raw.replace(/^[^\w&]+|[^\w&.]+$/g, "").replace(/\.$/, "").replace(/'s$/, "");
+    const atSentenceStart = i === 0 || /[.!?:]['")\]]*$/.test(tokens[i - 1]);
     const cap = /^[A-Z0-9][\w&.-]*$/.test(w) && /[A-Za-z]/.test(w);
     if (cap) {
-      if (!cur.length) start = i;
+      if (!cur.length) {
+        start = i;
+        sentenceStart = atSentenceStart;
+      }
       cur.push(w);
     } else if (cur.length && JOINERS.has(w.toLowerCase())) cur.push(w);
     else flush();
+    if (/[.!?:,;]['")\]]*$/.test(raw)) flush(); // names don't run across punctuation
   });
   flush();
-  const inSummary = (name: string) => new RegExp(`[^.!?]\\s+${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(summary);
-  return [
-    ...new Set(
-      runs
-        .filter((r) => {
-          if (NOT_ENTITIES.has(r.text.toLowerCase())) return false;
-          if (r.text.length < 2) return false;
-          if (r.start === 0 && !r.text.includes(" ") && !ALIASES[r.text.toLowerCase()] && !inSummary(r.text)) return false;
-          return true;
-        })
-        .sort((a, b) => b.text.split(" ").length - a.text.split(" ").length || a.start - b.start)
-        .map((r) => ALIASES[r.text.toLowerCase()] ?? r.text),
-    ),
-  ].slice(0, 3);
+  return runs;
+}
+
+/**
+ * Named subjects worth looking up on Wikipedia (people, teams, companies, places), best first, at most 4.
+ * The summary names people in full ("Joe Root", "Max Malins"), so names there that share a word with the headline come
+ * first; then names in the headline itself (a single word is widened to its full name from the summary). A word that
+ * only has a capital because it starts a sentence, or because the headline is in Title Case, doesn't count.
+ */
+export function entityCandidates(title: string, summary = ""): string[] {
+  const titleWords = new Set(title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w)));
+  const ok = (r: Run) => !NOT_ENTITIES.has(r.text.toLowerCase()) && r.text.length >= 2;
+  const sRuns = capitalRuns(summary).filter((r) => ok(r) && (!r.sentenceStart || r.text.includes(" ") || ALIASES[r.text.toLowerCase()]));
+  const related = sRuns.filter((r) => r.text.toLowerCase().split(" ").some((w) => titleWords.has(w)));
+  const tRuns = isTitleCase(title)
+    ? []
+    : capitalRuns(title)
+        .filter((r) => ok(r) && (!r.sentenceStart || r.text.includes(" ") || ALIASES[r.text.toLowerCase()] || sRuns.some((x) => x.text.split(" ").includes(r.text))))
+        .map((r) => (r.text.includes(" ") ? r : (related.find((x) => x.text.split(" ").includes(r.text)) ?? r)));
+  const byLength = (a: Run, b: Run) => b.text.split(" ").length - a.text.split(" ").length;
+  const names = [...[...related].sort(byLength), ...[...tRuns].sort(byLength)].map((r) => ALIASES[r.text.toLowerCase()] ?? r.text);
+  return [...new Set(names)].slice(0, 4);
 }
 
 /** Only images anyone may reuse with credit (Wikimedia's free licences). */
@@ -167,7 +208,7 @@ export const cleanArtist = (html?: string) =>
     .slice(0, 60);
 
 const SPORT = /\b(football\w*|soccer|club|team|player|cricketer|cricket|rugby|athlete|racing|racer|driver|sport|league|basketball|baseball|hockey|tennis|golf|golfer|boxer|boxing|coach|manager|olympic|swimmer|cyclist|jockey|darts|snooker|formula|nfl|nba|stadium|tournament)/i;
-const NOT_A_SUBJECT = /\b(species|genus|family of|bird|birds|plant|plants|animal|mammal|fish|insect|fruit|vegetable|part of|term|concept|word|letter|unit of|given name|surname|disambiguation)\b/i;
+const NOT_A_SUBJECT = /\b(species|genus|family of|bird|birds|plant|plants|animal|mammal|fish|insect|fruit|vegetable|part of|term|concept|word|letter|unit of|given name|surname|disambiguation|organ|anatomy|century|decade|year|month|calendar)\b/i;
 
 /** Whether a Wikipedia article (by its short description) is plausibly what a story in this topic is about. */
 export function plausibleSubject(description: string | undefined, topic: string, multiWord: boolean): boolean {

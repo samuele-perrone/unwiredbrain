@@ -29,11 +29,12 @@ async function search(q: string): Promise<Result[]> {
 }
 
 /** A photo for this headline, or null for sensitive stories or no match (the topic artwork shows then). */
-export async function findStockPhoto(id: string, title: string): Promise<CardPhoto | null> {
+export async function findStockPhoto(id: string, title: string, summary = ""): Promise<CardPhoto | null> {
   if (isSensitive(title)) return null;
-  const words = photoQuery(title).split(" ").filter(Boolean);
+  const words = photoQuery(title, summary).split(" ").filter(Boolean);
   // Most specific first: all key words, then the two longest (one word alone is too vague to be "related").
   for (const q of [words.join(" "), words.slice(0, 2).join(" ")].filter((q, i, all) => q.includes(" ") && all.indexOf(q) === i)) {
+    // Related = every key word appears in the photo's own title (tags proved too loose).
     const results = (await search(q)).filter((r) => titleMatches(r.title ?? "", q));
     const r = results.at(pickIndex(id, results.length));
     if (r)
