@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 3210;
+export const TOOL_PORT = 4546;
 
 // Real screen sizes (CSS pixels) of the devices Sam uses, rendered with WebKit (Safari's engine).
 const iPhone17Pro = {
@@ -32,7 +33,7 @@ export default defineConfig({
     { name: "desktop-safari", use: { ...devices["Desktop Safari"] } },
     { name: "desktop-chrome", use: { ...devices["Desktop Chrome"] } },
   ],
-  webServer: {
+  webServer: [{
     // Production build against a fixture: no real database, AI or social accounts.
     command: `npm run build && npx next start -H 127.0.0.1 -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/privacy`,
@@ -47,10 +48,17 @@ export default defineConfig({
       META_APP_ID: "",
       NEXT_PUBLIC_ADSENSE_CLIENT: "",
       NEXT_PUBLIC_SUBSTACK_URL: "https://unwiredbrain-e2e.substack.com",
-      UB_YTDLP_FAKE: "1",
       STUDIO_PASSWORD: "e2e-password",
       AUTH_SECRET: "e2e-secret",
       APP_URL: `http://127.0.0.1:${PORT}`,
     },
   },
+  {
+    // The standalone Mac YouTube tool, with a canned video (YouTube is never called).
+    command: "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tools/youtube-download/server.ts",
+    url: `http://127.0.0.1:${TOOL_PORT}/`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 30_000,
+    env: { PORT: String(TOOL_PORT), UB_YTDLP_FAKE: "1", NO_OPEN: "1" },
+  }],
 });

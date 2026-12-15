@@ -1,6 +1,6 @@
 /**
  * YouTube downloader (studio only): link parsing, the download options and the yt-dlp arguments for each.
- * Pure functions so they can be unit tested; the process runner lives in `ytdlp.ts`.
+ * Pure functions so they can be unit tested; the process runner lives in `ytdlp-core.ts`; both power the Mac tool in `tools/youtube-download/`.
  */
 
 const HOSTS = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be", "www.youtu.be", "youtube-nocookie.com", "www.youtube-nocookie.com"]);
@@ -111,13 +111,13 @@ export function cookiesText(value?: string): string | null {
 /** A readable reason from yt-dlp's error output. */
 export function friendlyError(stderr: string): string {
   if (/confirm you.re not a bot|sign in to confirm|HTTP Error 429|too many requests/i.test(stderr))
-    return "YouTube blocked the server this time (it limits downloads from cloud servers). Try again in a while, or run the studio on your Mac.";
+    return "YouTube is blocking downloads from this connection for now. Try again in a while, or update yt-dlp (brew upgrade yt-dlp).";
   if (/private video/i.test(stderr)) return "This video is private.";
   if (/age.?restricted|confirm your age/i.test(stderr)) return "This video is age-restricted, so it can't be downloaded without signing in.";
   if (/members.only|join this channel/i.test(stderr)) return "This video is for channel members only.";
   if (/video (is )?unavailable|not available|has been removed/i.test(stderr)) return "This video isn't available.";
   if (/live event|is live|premieres in/i.test(stderr)) return "Live streams and premieres can't be downloaded until they've finished.";
-  if (/File is larger than max-filesize|max-filesize/i.test(stderr)) return "That file is too big for the server. Pick a smaller quality, or audio only.";
+  if (/File is larger than max-filesize|max-filesize/i.test(stderr)) return "That file is too big. Pick a smaller quality, or audio only.";
   if (/timed out|ETIMEDOUT|SIGTERM/i.test(stderr)) return "It took too long. Pick a smaller quality, or audio only.";
   return "The download didn't work. Try another format, or try again in a minute.";
 }

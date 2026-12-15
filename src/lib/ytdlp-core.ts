@@ -1,16 +1,15 @@
-import "server-only";
 import { execFile } from "node:child_process";
-import { createWriteStream, existsSync } from "node:fs";
+import { createWriteStream, existsSync, statSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
-import { cookiesText, friendlyError, watchUrl, ytDlpArgs, type DownloadOption } from "./youtube";
+import { cookiesText, formatDuration, friendlyError, optionsFor, watchUrl, youtubeId, ytDlpArgs, type DownloadOption } from "./youtube.ts";
 
 /**
- * Runs yt-dlp + ffmpeg. Nothing is bundled: on first use each tool is fetched from its official GitHub release into
+ * Runs yt-dlp + ffmpeg for the standalone Mac tool in `tools/youtube-download/`. Plain Node, no Next imports. Nothing is bundled: on first use each tool is fetched from its official GitHub release into
  * the temp folder (a few seconds on a cold server), or taken from Homebrew / YTDLP_PATH / FFMPEG_PATH when present.
  * `UB_YTDLP_FAKE=1` (Playwright) returns a canned video and never touches YouTube.
  */
@@ -41,7 +40,8 @@ function tool(name: "yt-dlp" | "ffmpeg"): Promise<string> {
   if (env) return Promise.resolve(env);
   for (const dir of ["/opt/homebrew/bin", "/usr/local/bin"]) if (existsSync(join(dir, name))) return Promise.resolve(join(dir, name));
   const dest = join(TOOLS, name);
-  if (existsSync(dest)) return Promise.resolve(dest);
+  // YouTube changes often and yt-dlp keeps up: refresh our own copy once a week (keep the old one if that fails).
+  if (existsSync(dest) && (name === "ffmpeg" || Date.now() - statSync(dest).mtimeMs < 7 * 864e5)) return Promise.resolve(dest);
   if (!pending.has(name)) {
     const url =
       name === "yt-dlp"
@@ -52,6 +52,10 @@ function tool(name: "yt-dlp" | "ffmpeg"): Promise<string> {
       mkdir(TOOLS, { recursive: true })
         .then(() => download(url, dest, name === "ffmpeg"))
         .then(() => dest)
+        .catch((e) => {
+          if (existsSync(dest)) return dest;
+          throw e;
+        })
         .finally(() => pending.delete(name)),
     );
   }
@@ -74,7 +78,7 @@ async function run(args: string[], timeoutMs: number): Promise<string> {
     return await new Promise((resolve, reject) => {
       execFile(bin, [...cookieArgs, ...args], { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024, env: { ...process.env, HOME: tmpdir() } }, (err, stdout, stderr) => {
         if (!err) return resolve(stdout);
-        // The real reason, for the Vercel logs (no secrets in yt-dlp's errors).
+        // The real reason, in the Terminal window (no secrets in yt-dlp's errors).
         console.error(`[yt-dlp] failed (cookies: ${COOKIES ? "yes" : "no"}):`, (stderr || err.message).split("\n").filter((l) => /ERROR|WARNING/.test(l)).slice(-4).join(" | ") || err.message);
         reject(new Error(friendlyError(`${stderr}\n${err.message}`), { cause: stderr }));
       });
@@ -118,8 +122,7 @@ export async function downloadFile(opt: DownloadOption, id: string, timeoutMs: n
       return { path, name: `Sample video for tests.${opt.ext}`, size: (await stat(path)).size, cleanup };
     }
     const ffmpeg = await tool("ffmpeg");
-    // Vercel's temp folder is small, so cap the size there.
-    await run(ytDlpArgs(opt, id, dir, { ffmpeg, node: process.execPath }, process.env.VERCEL ? "400M" : undefined), timeoutMs);
+    await run(ytDlpArgs(opt, id, dir, { ffmpeg, node: process.execPath }), timeoutMs);
     const name = (await readdir(dir)).find((f) => f.endsWith(`.${opt.ext}`));
     if (!name) throw new Error(friendlyError("max-filesize"));
     const path = join(dir, name);
@@ -127,5 +130,31 @@ export async function downloadFile(opt: DownloadOption, id: string, timeoutMs: n
   } catch (e) {
     await cleanup();
     throw e;
+  }
+}
+
+export type Lookup =
+  | { ok: true; id: string; title: string; channel?: string; duration: string; thumbnail?: string; video: DownloadOption[]; audio: DownloadOption[] }
+  | { ok: false; error: string };
+
+/** A pasted link → the video's details and the formats it can be downloaded in. */
+export async function lookup(url: string): Promise<Lookup> {
+  const id = youtubeId(url);
+  if (!id) return { ok: false, error: "That doesn't look like a YouTube video link." };
+  try {
+    const info = await videoInfo(id);
+    const options = optionsFor(info.heights);
+    return {
+      ok: true,
+      id,
+      title: info.title,
+      channel: info.channel,
+      duration: formatDuration(info.duration),
+      thumbnail: info.thumbnail,
+      video: options.filter((o) => o.kind === "video"),
+      audio: options.filter((o) => o.kind === "audio"),
+    };
+  } catch (e) {
+    return { ok: false, error: (e as Error).message };
   }
 }

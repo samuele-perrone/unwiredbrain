@@ -20,14 +20,14 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 
 ---
 
-## Status (2026-12-14)
+## Status (2026-12-15)
 
 **Live: https://unwiredbrain.com** (studio: https://unwiredbrain.com/studio, password-protected; also https://unwired-brain.vercel.app). Vercel project `unwired-brain`, team `samueleperrone-9210s-projects`, Neon DB `unwired-brain-db` (London, free).
 
 | Area | State |
 |---|---|
 | **News list** (studio home, "Latest news"): publishers' own RSS/Atom/RDF feeds, **70 feeds in 11 categories** (UK, Politics, World, Business & markets, AI & tech, Apps & devices, Science & environment, Health, Sport, Film & TV, Music). Fetched **every 6 hours** (Vercel Schedule `0 */6 * * *`, Europe/London) or with "Fetch latest". 40 stories, alternating categories, max 2 per outlet, newest 36 hours first; category chips (`?topic=`) show up to 30 of one category (max 4 per outlet) | ✅ real ingest 2026-12-06: 677 stories in ~5s, list built in ~50ms, 39/40 with images |
-| **YouTube download** (hidden studio tool, not in the menu): **https://unwiredbrain.com/studio/download**. Paste a link (watch, youtu.be, shorts, live) → "Get formats" → buttons for MP4 (best, 4K/1440p/1080p/720p/480p/360p, only the sizes the video has), WebM, and audio-only MP3 / M4A / Opus / WAV. The server runs yt-dlp + ffmpeg, both fetched from their GitHub releases into the temp folder on first use (nothing bundled), and streams the finished file. Limits on Vercel: 5 minutes per file, 400 MB, and YouTube sometimes blocks cloud servers ("blocked the server" message). Locally it uses Homebrew's yt-dlp/ffmpeg if installed. **Live site is blocked by YouTube without cookies** (2026-12-14: "not a bot" check on Vercel's servers): set `YTDLP_COOKIES` (cookies.txt from a spare Google account, raw or base64; see To do). Failures log YouTube's exact error as `[yt-dlp] failed` in Vercel logs | ✅ locally (MP3/MP4/WebM/M4A tested); live: needs cookies |
+| **YouTube download tool (Mac)**: standalone, not on the website (removed from the studio 2026-12-15, since YouTube blocks Vercel's servers). See **Tools** below | ✅ real downloads tested (MP3/MP4/WebM/M4A), zip tested unpacked on its own |
 | **Pick and write**: tap Write on a story, or tick Select on several and "Write all N" → the story pages open one after another (`?queue=slug,slug`, "Skip to next"). The editor only posts to unwiredbrain.com (opinion, Clean with AI, optional headline/context, now or scheduled) | ✅ |
 | **Newsletter (Substack)**: "Get my takes by email" box on the home page (sidebar) and under every take, plus a footer link, all opening the Substack subscribe page (Substack handles confirmation/unsubscribe). Studio → **Newsletter** tab assembles the last 7 days of takes into an issue (title + rich text with links + plain text): Copy issue → open a new Substack post → paste → send. Hidden until `NEXT_PUBLIC_SUBSTACK_URL` is set (`src/lib/newsletter.ts`) | ✅ built; waiting for the Substack publication |
 | **Share by hand after posting**: posting opens the post's share page (`/studio/posted/<slug>#share`): **X** opens X's compose screen with the opinion + take link; **Facebook** opens Facebook's share dialog for the take (text copied to paste); **Instagram** shares the square card through the phone's share sheet (caption copied) or saves it on desktop. Each shows the Unwired Brain account link and "Mark as shared" (`recordShare`). Then "Next story" when writing several | ✅ (the old automatic Facebook/Instagram posting via the Meta API is no longer in the UI; code kept in `src/lib/meta.ts` + Settings) |
@@ -67,13 +67,22 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 | Instagram / Facebook / Threads / YouTube | ❌ next |
 | Autopilot stages | ❌ later |
 
+## Tools
+
+Extra tools that live in this repo but aren't part of the website. Each one is published as its own GitHub release (tags `<tool>-vX.Y.Z`, separate from the site's `vX.Y.Z` releases): **https://github.com/samuele-perrone/unwiredbrain/releases**
+
+| Tool | What it does | Get it |
+|---|---|---|
+| **YouTube Download (Mac)**, `tools/youtube-download/` | Paste a YouTube link → download MP4 (best or 4K/1440p/1080p/720p/480p/360p, only the sizes the video has), WebM, or audio only as MP3 / M4A / Opus / WAV. Runs on the Mac in the browser at http://127.0.0.1:4545 (only that Mac can reach it). Needs Node 22.18+ only; fetches yt-dlp + ffmpeg from their GitHub releases on first use (or uses Homebrew's) and refreshes yt-dlp weekly | Release `youtube-download-v1.0.0`: download the zip, unzip, double-click **YouTube Download.command** (first time: right-click → Open). From the repo: `npm run youtube`. Instructions: `tools/youtube-download/README.md` |
+
+**Releasing a new version of a tool:** `npm run package:youtube` builds `dist/Unwired-Brain-YouTube-Download.zip` (copies the shared `src/lib` files into the zip so it runs on its own), then `gh release create youtube-download-vX.Y.Z dist/Unwired-Brain-YouTube-Download.zip --latest=false --title "YouTube Download for Mac vX.Y.Z" --notes "…"`.
+
 ## To do
 
 Tick items off (`[x]`) as they're done; add new ones at the bottom of the right group.
 
 ### Sam (accounts, dashboards, decisions)
 
-- [ ] **YouTube cookies for the live download page** (decided 2026-12-14: spare Google account). In a private browser window: sign in to YouTube with a spare account (never the main one: YouTube can flag accounts used this way) → open youtube.com/robots.txt in the same tab → export youtube.com cookies with the "Get cookies.txt LOCALLY" extension → close the private window (never sign out, or the cookies die). Then: `base64 -i <file> | npx vercel@latest env add YTDLP_COOKIES production` and redeploy. Re-export when downloads get blocked again (every few weeks).
 - [ ] **Reclaim `facebook.com/unwiredbrain`** for the Unwired Brain Page (released by mistake on 2026-12-04; Facebook keeps freed usernames in a waiting period; nobody else has it). "Report a problem" sent to Facebook on 2026-12-06. Retry every day or two until ~2026-12-18; if still blocked, try Meta Verified support chat; then point the site's Facebook icon back to it (`src/lib/site.ts`, `src/components/SocialLinks.tsx`).
 - [ ] **Upload the new brain-mark avatar** (`public/brand/unwired-brain-avatar-black.png`) to X, Instagram and Facebook (and YouTube when it's back).
 - [ ] ~~Connect Facebook & Instagram~~ Not needed for now (2026-12-06: sharing is manual). Only if automatic posting comes back: connect from Studio → Settings while acting as your **personal profile** (not switched into the Page), ticking only the Unwired Brain Page. Unwired Brain on Facebook is a (new-style) Page.
@@ -205,7 +214,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 | `src/lib/x.ts` | X OAuth 2.0 PKCE, token refresh, `postToX(text, quoteTweetId?)` |
 | `src/lib/xlen.ts` | X character count (URLs = 23), tweet-ID-from-URL |
 | `src/app/studio/actions.ts` | Server actions: refresh, skip, add link, attach article, clean, draft, publish, disconnect X |
-| `src/lib/youtube.ts`, `src/lib/ytdlp.ts`, `src/app/studio/download/` | YouTube download tool: link parsing + format options + yt-dlp args (pure, unit tested); tool fetching and runner (`UB_YTDLP_FAKE=1` in Playwright); page, lookup action and file route |
+| `tools/youtube-download/`, `src/lib/youtube.ts`, `src/lib/ytdlp-core.ts`, `scripts/package-youtube-tool.mts` | Mac YouTube tool: zero-dependency Node server + page + launcher; link parsing, format options and yt-dlp args (pure, unit tested); tool fetching and runner (`UB_YTDLP_FAKE=1` in Playwright, which starts the tool on port 4546); zip packager |
 | `src/app/studio/*` | Studio pages: News (latest list), story editor, add link, posted (+ share), settings |
 | `src/app/api/x/{connect,callback}` | X OAuth routes |
 | `src/app/page.tsx`, `src/app/p/[id]` | Public website |
@@ -276,6 +285,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-15.** YouTube download is now a standalone Mac tool (`tools/youtube-download/`, double-click launcher, no npm install, Node 22.18+ only), released as `youtube-download-v1.0.0` with its own zip; the studio page `/studio/download` and its route are removed from the website. New **Tools** section in this README. yt-dlp refreshes weekly. Tests: the tool in Playwright (fake mode), 404 check for the old page.
 - **2026-12-14.** YouTube blocked the live download page ("not a bot" check on cloud servers). Added `YTDLP_COOKIES` (spare-account cookies, raw or base64, private copy per run) and logging of yt-dlp's exact error. Tests.
 - **2026-12-14.** Hidden YouTube download page at `/studio/download` (studio login, not in the menu): paste a link, download MP4 at any available size, WebM, or audio only as MP3 / M4A / Opus / WAV, via yt-dlp + ffmpeg fetched on first use. Plain-English errors (blocked by YouTube, private, unavailable, too big). Unit + e2e tests (fake mode, YouTube never called in CI).
 - **2026-12-07.** First GitHub release, **v0.2.0** (Releases page has the source zip plus the brain-mark icons and social avatars). README shows the brain mark at the top (white in dark mode). Deployed.

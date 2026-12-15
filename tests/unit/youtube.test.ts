@@ -73,7 +73,7 @@ describe("ytDlpArgs", () => {
 
 describe("helpers", () => {
   it("explains common failures in plain words", () => {
-    expect(friendlyError("ERROR: Sign in to confirm you’re not a bot")).toMatch(/blocked the server/);
+    expect(friendlyError("ERROR: Sign in to confirm you’re not a bot")).toMatch(/blocking downloads/);
     expect(friendlyError("ERROR: Private video")).toMatch(/private/);
     expect(friendlyError("ERROR: Video unavailable")).toMatch(/isn't available/);
     expect(friendlyError("ERROR: [youtube] xxxxxxxxxxx: This video is unavailable")).toMatch(/isn't available/);
