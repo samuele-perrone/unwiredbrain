@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "What Unwired Brain collects, why, and the choices you have.",
 };
 
-const UPDATED = "3 December 2026";
+const UPDATED = "15 December 2026";
 
 export default function PrivacyPage() {
   const ads = adsEnabled();
@@ -22,9 +22,9 @@ export default function PrivacyPage() {
             <h1 className="font-display text-3xl md:text-4xl font-semibold mt-2">Privacy policy</h1>
           </div>
           <p>
-            Unwired Brain (unwiredbrain.com) is a personal website where Sam shares news from other publishers with a short opinion on each
-            story. This page explains what information the site handles when you visit, and the choices you have. In short: you don&apos;t need an
-            account to read the site, and we don&apos;t sell personal data.
+            Unwired Brain (unwiredbrain.com) shows the latest news from trusted publishers, plus Sam&apos;s own short opinion on some stories.
+            This page explains what information the site handles when you visit, and the choices you have. In short: you don&apos;t need an
+            account to read the site, an account only keeps your preferences, and we don&apos;t sell personal data.
           </p>
 
           <h2>Who is responsible</h2>
@@ -52,7 +52,26 @@ export default function PrivacyPage() {
               <strong>Your theme choice.</strong> If you pick light or dark mode, that choice is saved in your own browser (local storage). It never
               leaves your device.
             </li>
+            <li>
+              <strong>Likes, dislikes and stars.</strong> When you like, dislike or star a story, we save that choice with a copy of the story&apos;s
+              headline so we can order your feed. Without an account it&apos;s linked to a random ID in a cookie on your device (<code>ub_anon</code>),
+              set only when you first tap one of those buttons. Finishing or skipping the &ldquo;swipe to tune your feed&rdquo; cards sets a small
+              cookie (<code>ub_onboarded</code>) so they don&apos;t show again.
+            </li>
+            <li>
+              <strong>Most-read counts.</strong> To rank the &ldquo;Most read&rdquo; list we count when a story is opened or stays on screen. Each
+              count is stored against the story with a one-way scrambled code (made from your connection, browser type and the date) so a person
+              is only counted once a day. It can&apos;t be turned back into your address and no cookie is used. Counts are deleted after 14 days.
+            </li>
           </ul>
+
+          <h2>Accounts (Sign in with Google)</h2>
+          <p>
+            You can sign in with your Google account to choose the topics in your feed and keep your likes and stars on every device. Google tells
+            us your name, email address, profile picture and a Google account ID; we don&apos;t get your password or anything else from your
+            Google account. We keep these with your topics, likes and stars, and a cookie (<code>ub_user</code>) keeps you signed in for up to 90
+            days. You can sign out at any time, and <strong>Your account → Delete account</strong> deletes all of it straight away.
+          </p>
 
           <h2>Advertising and cookies</h2>
           {ads ? (
@@ -88,26 +107,29 @@ export default function PrivacyPage() {
           <h2>Why we process data (legal bases)</h2>
           <ul>
             <li>Running the site securely and understanding overall traffic: our legitimate interest in operating and improving the website.</li>
+            <li>Your account, likes, stars and topics: to provide the features you asked for (our agreement with you when you use them).</li>
             <li>Personalised advertising cookies (when ads are on): your consent, which you can withdraw at any time.</li>
           </ul>
 
           <h2>How long data is kept</h2>
           <p>
             Analytics data is kept in aggregate by Vercel according to its retention settings. Server logs are kept for a short period by Vercel.
-            Choices saved in your browser stay until you clear them.
+            Choices saved in your browser stay until you clear them. Accounts and their likes, stars and topics are kept until you delete the
+            account; likes and stars made without an account are kept for as long as the site runs, linked only to the random ID on your device.
+            Most-read counts are deleted after 14 days.
           </p>
 
           <h2>Your rights</h2>
           <p>
             Under UK and EU data protection law you can ask to access, correct or delete personal data we hold about you, object to processing, or
-            withdraw consent. Because the site doesn&apos;t have accounts, we usually hold no data that identifies you. To make a request, use the
-            contact details above. You can also complain to the UK Information Commissioner&apos;s Office at <a href="https://ico.org.uk">ico.org.uk</a>.
+            withdraw consent. If you have an account you can delete it yourself at any time; for anything else, use the contact details above. You can also complain to the UK Information Commissioner&apos;s Office at <a href="https://ico.org.uk">ico.org.uk</a>.
           </p>
 
           <h2>Service providers</h2>
           <ul>
             <li>Vercel Inc. (hosting and analytics)</li>
-            <li>Neon (database for the site&apos;s own content)</li>
+            <li>Neon (database for the site&apos;s content, accounts, likes and stars)</li>
+            <li>Google (Sign in with Google, only if you use it)</li>
             {ads && <li>Google (AdSense advertising)</li>}
           </ul>
 

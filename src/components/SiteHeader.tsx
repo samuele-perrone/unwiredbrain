@@ -1,20 +1,28 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Logo, Wordmark } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
-import { SocialLinks } from "./SocialLinks";
+import { AccountButton } from "./feed/Account";
+import { getViewer } from "@/lib/viewer";
+
+async function Account() {
+  const { user } = await getViewer();
+  return <AccountButton user={user} />;
+}
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-line" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto max-w-5xl px-4 py-4 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-3">
-          <Logo className="w-10 h-10" />
-          <Wordmark className="text-2xl" />
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <div className="mx-auto max-w-6xl px-4 py-2.5 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2.5" aria-label="Unwired Brain home">
+          <Logo className="w-9 h-9" />
+          <Wordmark className="text-xl" />
         </Link>
-        <nav className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 font-display text-sm text-ink2">
-          <SocialLinks />
-          <Link href="/studio" className="hover:text-ink ml-1">Studio</Link>
+        <nav aria-label="Account" className="flex items-center gap-3">
           <ThemeToggle />
+          <Suspense fallback={<span className="h-9 w-9" />}>
+            <Account />
+          </Suspense>
         </nav>
       </div>
     </header>

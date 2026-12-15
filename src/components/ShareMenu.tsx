@@ -51,14 +51,16 @@ export function ShareMenu({ url, headline, comment, className = "", variant = "i
     };
   }, [open]);
 
-  const text = `${headline}: “${comment}”`;
+  // News stories have no comment: share just the headline.
+  const text = comment ? `${headline}: “${comment}”` : headline;
+  const short = forX(comment || headline);
   const targets = [
-    { id: "x", label: "X", href: `https://x.com/intent/post?text=${enc(forX(comment))}&url=${enc(url)}` },
+    { id: "x", label: "X", href: `https://x.com/intent/post?text=${enc(short)}&url=${enc(url)}` },
     { id: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}` },
     { id: "linkedin", label: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?url=${enc(url)}` },
     { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${enc(`${text} ${url}`)}` },
-    { id: "threads", label: "Threads", href: `https://www.threads.net/intent/post?text=${enc(`${forX(comment)} ${url}`)}` },
-    { id: "bluesky", label: "Bluesky", href: `https://bsky.app/intent/compose?text=${enc(`${forX(comment)} ${url}`)}` },
+    { id: "threads", label: "Threads", href: `https://www.threads.net/intent/post?text=${enc(`${short} ${url}`)}` },
+    { id: "bluesky", label: "Bluesky", href: `https://bsky.app/intent/compose?text=${enc(`${short} ${url}`)}` },
     { id: "reddit", label: "Reddit", href: `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(headline)}` },
     { id: "email", label: "Email", href: `mailto:?subject=${enc(headline)}&body=${enc(`${text}\n\n${url}`)}` },
   ];
@@ -67,7 +69,7 @@ export function ShareMenu({ url, headline, comment, className = "", variant = "i
     // Phones: the system share sheet (includes Instagram, WhatsApp, Messages…). Desktop: our menu.
     if (typeof navigator !== "undefined" && navigator.share && window.matchMedia("(pointer: coarse)").matches) {
       try {
-        await navigator.share({ title: headline, text: `“${comment}”`, url });
+        await navigator.share({ title: headline, text: comment ? `“${comment}”` : headline, url });
         return;
       } catch (e) {
         if ((e as Error).name === "AbortError") return;

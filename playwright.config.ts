@@ -35,12 +35,17 @@ export default defineConfig({
   ],
   webServer: [{
     // Production build against a fixture: no real database, AI or social accounts.
-    command: `npm run build && npx next start -H 127.0.0.1 -p ${PORT}`,
+    // Readers' likes/stars/accounts go to a throwaway file, emptied at the start of each run.
+    command: `rm -f .data/e2e-social.json && npm run build && npx next start -H 127.0.0.1 -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/privacy`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     env: {
       UB_DATA_FILE: "tests/fixtures/db.json",
+      UB_SOCIAL_FILE: ".data/e2e-social.json",
+      UB_TEST_LOGIN: "1",
+      GOOGLE_CLIENT_ID: "",
+      GOOGLE_CLIENT_SECRET: "",
       DATABASE_URL: "",
       AI_GATEWAY_API_KEY: "",
       VERCEL_OIDC_TOKEN: "",

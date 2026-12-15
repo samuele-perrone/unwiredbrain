@@ -7,7 +7,9 @@
 
 # Unwired Brain
 
-A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours the studio fetches the latest news from every kind of category (UK, politics, world, business, tech, apps, science, health, sport, film & TV, music), without duplicates. Sam picks one story or selects several, writes his opinion on each and posts it to **unwiredbrain.com**. After each post, the studio gives one-tap buttons to share it on Unwired Brain's X, Facebook and Instagram. Sharing is done by hand, not automatically. Each post credits the original source.
+A news site with a social-media feel. **What it is (direction set 2026-12-15):** unwiredbrain.com opens on the most recent news from reputable publishers across every topic, as a feed of cards. Readers filter by topic, search, open stories on the publisher's site (new tab), like / dislike / star them (stars and likes push related stories up their **For you** feed), swipe a deck of cards on their first visit to tune the feed, and see a **Most read** leaderboard. Signing in (Google only, for now) keeps likes and stars on every device and lets readers pick their topics (filtering only: no extra fetching per reader). Comments: not yet (decided 2026-12-15). Sam's own takes still appear in the feed, highlighted.
+
+**The studio behind it (direction set 2026-12-06):** every 6 hours the studio fetches the latest news from every kind of category (UK, politics, world, business, tech, apps, science, health, sport, film & TV, music), without duplicates. Sam picks one story or selects several, writes his opinion on each and posts it to **unwiredbrain.com**. After each post, the studio gives one-tap buttons to share it on Unwired Brain's X, Facebook and Instagram. Sharing is done by hand, not automatically. Each post credits the original source.
 
 - **Product blueprint (plan + mock screens):** https://claude.ai/artifact/UQbGh2oadchk8RuXopF5Dv
 - **Channels:** X [@UnwiredBrain](https://x.com/UnwiredBrain) · YouTube [@unwired_brain](https://www.youtube.com/@unwired_brain) · Facebook [unwiredbrain](https://www.facebook.com/unwiredbrain.profile) · Instagram [@unwiredbrain](https://www.instagram.com/unwiredbrain)
@@ -26,6 +28,13 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 
 | Area | State |
 |---|---|
+| **Public news feed** (home `/`, 2026-12-15): every story from the last 4 days (or the newest 400 when quiet), each once (best free outlet's version, topic = the one most outlets use, "N outlets covering"), plus Sam's live takes (last week, at least 3) as highlighted "Take" cards. Tabs **For you** (ranked per reader) / **Latest** (newest first) / **Starred** (`/starred`); topic chips (`?topic=`); search (`?q=`, every word must match, through all topics); "Show more" (`?n=`). News opens the publisher in a new tab. Social-style cards (outlet badge, time, topic, headline, summary, image, like / dislike / star / share). Desktop: left nav + topics, right **Most read** board; phones/tablets: tabs, chips, swipeable Most read row. `src/app/page.tsx`, `src/lib/feed.ts`, `src/lib/news.ts`, `src/components/feed/` | ✅ local + 248 e2e runs; not deployed yet |
+| **For you ranking** (`src/lib/recommend.ts`): freshness (18h decay) + similarity to the reader's liked/starred headlines (star = 3× a like, dislike = −1.5) + liked topics/outlets + popularity (reads ×3 + views) + coverage; stories sharing 2+ key words with a starred one get a lift and "Related to a story you starred"; disliked stories leave the feed (card folds with Undo) | ✅ unit tested |
+| **First-visit swipe deck**: 10 cards (most-covered story per topic first), drag left/right (pointer events, works with touch), or ✕ / ★ / ♥ buttons, or ← → keys; each choice saved as a dislike/like/star; Skip or "Show my feed" sets cookie `ub_onboarded` | ✅ |
+| **Likes / dislikes / stars** without an account: saved under a random device id (cookie `ub_anon`, set on first tap); moved to the account on sign-in. Snapshot of the story saved with it, so stars survive after old news is pruned. Like counts on cards | ✅ |
+| **Most read leaderboard**: views (card ≥50% on screen for 1s) and opens of the original article, sent with `sendBeacon` to `/api/events`; counted once per reader per item per day via a salted hash (no cookie); last 24h ("Most read today"), else 7 days, else "Most talked about" (coverage). Kept 14 days (pruned by the ingest job) | ✅ |
+| **Reader accounts: Sign in with Google** (own OpenID Connect code flow + PKCE, no auth library: `src/lib/google.ts`, `/api/auth/google`, `/api/auth/google/callback`): signed 90-day cookie `ub_user` (separate from the studio's); `/account`: avatar, **Your topics** (feed shows only ticked topics; search still covers all), Sign out, Delete account (type "delete"). Tables `ub_users`, `ub_reactions`, `ub_events` in Neon (auto-created; `src/lib/social.ts`), JSON file locally. Hidden until `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` are set; Playwright uses a test sign-in (`/api/auth/test`, only with `UB_TEST_LOGIN=1`, never on Vercel) | ✅ code + tests; **waiting for Sam's Google OAuth client** |
+| Comments on articles | ❌ decided 2026-12-15: not yet (Disqus rejected for now: ads + third-party cookies; built-in comments is the likely route later) |
 | **News list** (studio home, "Latest news"): publishers' own RSS/Atom/RDF feeds, **70 feeds in 11 categories** (UK, Politics, World, Business & markets, AI & tech, Apps & devices, Science & environment, Health, Sport, Film & TV, Music). Fetched **every 6 hours** (Vercel Schedule `0 */6 * * *`, Europe/London) or with "Fetch latest". 40 stories, alternating categories, max 2 per outlet, newest 36 hours first; category chips (`?topic=`) show up to 30 of one category (max 4 per outlet) | ✅ real ingest 2026-12-06: 677 stories in ~5s, list built in ~50ms, 39/40 with images |
 | **YouTube download tool (Mac)**: standalone, not on the website (removed from the studio 2026-12-15, since YouTube blocks Vercel's servers). See **Tools** below | ✅ real downloads tested (MP3/MP4/WebM/M4A), app installed from the DMG and tested (download, reopen, Quit, idle auto-quit); signed + notarized |
 | **Pick and write**: tap Write on a story, or tick Select on several and "Write all N" → the story pages open one after another (`?queue=slug,slug`, "Skip to next"). The editor only posts to unwiredbrain.com (opinion, Clean with AI, optional headline/context, now or scheduled) | ✅ |
@@ -54,7 +63,7 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 | AdSense-ready (dormant until `NEXT_PUBLIC_ADSENSE_CLIENT=ca-pub-…` is set): `/privacy` policy page, `/ads.txt` (404 until set), cookie banner with Google Consent Mode v2 (defaults denied, choice in localStorage `ub-consent`, "Cookie settings" in footer), AdSense script + `google-adsense-account` meta only on public pages (`SiteFooter.tsx`, `src/lib/ads.ts`). Optional `NEXT_PUBLIC_CONTACT_EMAIL` shows on the privacy page | ✅ |
 | Share menu on every take (home list, post page, studio Posted + edit page): phones use the system share sheet (Instagram, WhatsApp…); desktop menu with X, Facebook, LinkedIn, WhatsApp, Threads, Bluesky, Reddit, Email, Copy link. Links point to `/takes/<slug>` so the share card shows (`ShareMenu.tsx`) | ✅ |
 | Facebook + Instagram: "Share to your accounts" panel per published post (Posted → Share to accounts): Facebook Page post with link (free Graph API), Instagram feed post with the square JPEG card + caption, X via "Open in X"; shows what's already shared. Settings → Connect Facebook & Instagram (`src/lib/meta.ts`, `/api/meta/*`) | ✅ code; **needs Meta app keys** |
-| Tests: Vitest unit tests (`tests/unit`, `npm test`) + Playwright on iPhone 17 Pro, iPad mini, desktop Safari, desktop Chrome with axe WCAG 2.2 AA and no-sideways-scroll checks (`tests/e2e`, `npm run test:e2e`, fixture `tests/fixtures/db.json`). GitHub Actions CI (`.github/workflows/ci.yml`) | ✅ 30 unit + 58 e2e passing |
+| Tests: Vitest unit tests (`tests/unit`, `npm test`) + Playwright on iPhone 17 Pro, iPad mini, desktop Safari, desktop Chrome with axe WCAG 2.2 AA and no-sideways-scroll checks (`tests/e2e`, `npm run test:e2e`, fixture `tests/fixtures/db.json`). GitHub Actions CI (`.github/workflows/ci.yml`) | ✅ 122 unit + 124 e2e passing (20 skipped by design) |
 | Accessibility: WCAG 2.2 AA colours in both themes, skip link, labelled controls, landmarks | ✅ automated axe checks pass |
 | SEO: `sitemap.xml`, `robots.txt` (studio hidden), RSS `/feed.xml`, canonical URLs, Open Graph/Twitter cards, `OpinionNewsArticle` + Organization JSON-LD, default share image | ✅ live |
 | Double-tap guard: an identical website post for the same story within 2 minutes is reused, not duplicated | ✅ |
@@ -83,6 +92,8 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 
 ### Sam (accounts, dashboards, decisions)
 
+- [ ] **Google sign-in for readers** (needed before accounts show on the site). 1) console.cloud.google.com → create a project "Unwired Brain" (or reuse one). 2) **Google Auth Platform → Branding**: app name Unwired Brain, support email, logo optional, app domain `unwiredbrain.com`, privacy policy `https://unwiredbrain.com/privacy`, authorised domain `unwiredbrain.com`. **Audience**: External, then **Publish app** (scopes are only `openid email profile`, so no Google review). 3) **Clients → Create client** → Web application, name "unwiredbrain.com"; Authorised redirect URIs: `https://unwiredbrain.com/api/auth/google/callback` and `http://127.0.0.1:3000/api/auth/google/callback` (local). 4) Copy the Client ID and Client secret → Vercel → Settings → Environment Variables (Production): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (and in `.env.local` for local), or send them to Claude. 5) Redeploy. The "Sign in" button then appears in the header.
+
 - [ ] **Reclaim `facebook.com/unwiredbrain`** for the Unwired Brain Page (released by mistake on 2026-12-04; Facebook keeps freed usernames in a waiting period; nobody else has it). "Report a problem" sent to Facebook on 2026-12-06. Retry every day or two until ~2026-12-18; if still blocked, try Meta Verified support chat; then point the site's Facebook icon back to it (`src/lib/site.ts`, `src/components/SocialLinks.tsx`).
 - [ ] **Upload the new brain-mark avatar** (`public/brand/unwired-brain-avatar-black.png`) to X, Instagram and Facebook (and YouTube when it's back).
 - [ ] ~~Connect Facebook & Instagram~~ Not needed for now (2026-12-06: sharing is manual). Only if automatic posting comes back: connect from Studio → Settings while acting as your **personal profile** (not switched into the Page), ticking only the Unwired Brain Page. Unwired Brain on Facebook is a (new-style) Page.
@@ -98,6 +109,11 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 - [ ] Decide: should autopilot ever post insults as written, or always hold them?
 
 ### Build (Claude)
+
+- [ ] **Deploy the new news feed** (built 2026-12-15, tested locally; waiting for Sam's go-ahead).
+- [ ] **Comments** on stories (later; built-in, signed-in readers only, report + delete; Disqus rejected for now).
+- [ ] More reputable sources per topic now that the feed is public (e.g. Reuters / AP have no public RSS; consider The Conversation, ProPublica, Nature News, The Athletic-free sources) and possibly new topics (e.g. Gaming, Food, Travel).
+- [ ] Optional: "Hide this topic" on a card, and a weekly "Your stars" email once the newsletter is live.
 
 - [ ] **Threads posting** (Meta Threads API); Facebook + Instagram are built.
 - [ ] Test Facebook + Instagram posting end to end once the Meta app exists.
@@ -142,6 +158,8 @@ npm run dev                  # http://127.0.0.1:3000 (use 127.0.0.1, not localho
 | `X_CLIENT_ID`, `X_CLIENT_SECRET` | X app OAuth 2.0 credentials |
 | `STUDIO_PASSWORD` | Studio login. Required online (studio returns 503 without it); optional locally |
 | `AUTH_SECRET` | Signs the session cookie. Generated and set in Vercel production |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth client (Web application) for reader sign-in; redirect `<APP_URL>/api/auth/google/callback`. Unset = sign-in hidden |
+| `UB_SOCIAL_FILE`, `UB_TEST_LOGIN` | Tests only: readers' data file (instead of Neon) and the test sign-in route |
 | `DATABASE_URL` | Neon Postgres (set by the Vercel Marketplace integration). Unset = local JSON file |
 | `META_APP_ID`, `META_APP_SECRET` | Meta developer app for Facebook Page + Instagram posting. Optional `META_CONFIG_ID` (Facebook Login for Business configuration, used instead of the scope list) and `META_GRAPH_VERSION` (default v27.0) |
 | `UB_DATA_FILE` | Tests only: JSON fixture to use instead of the database |
@@ -217,7 +235,11 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 | `tools/youtube-download/`, `src/lib/youtube.ts`, `src/lib/ytdlp-core.ts`, `scripts/package-youtube-tool.mts` | Mac YouTube tool: zero-dependency Node server (ping / Quit / idle auto-quit in app mode) + page + app launcher; link parsing, format options and yt-dlp args (pure, unit tested); tool fetching and runner (`UB_YTDLP_FAKE=1` in Playwright, which starts the tool on port 4546); app + DMG packager |
 | `src/app/studio/*` | Studio pages: News (latest list), story editor, add link, posted (+ share), settings |
 | `src/app/api/x/{connect,callback}` | X OAuth routes |
-| `src/app/page.tsx`, `src/app/p/[id]` | Public website |
+| `src/app/page.tsx`, `src/app/starred`, `src/app/account`, `src/app/actions.ts` | Public news feed (For you / Latest / topics / search / Most read / swipe deck), Starred, Your account; reader server actions (`reactTo`, `finishOnboarding`, `saveTopics`, `signOut`, `deleteAccount`) |
+| `src/lib/feed.ts`, `src/lib/recommend.ts`, `src/lib/news.ts` | Feed items (`clusterStories`, `takeItems`, `searchItems`, `inTopics`, `leaderboard`), For you ranking + swipe deck (pure, unit tested), cached loader `allItems()` |
+| `src/lib/google.ts`, `src/lib/social.ts`, `src/lib/viewer.ts`, `src/app/api/auth/*`, `src/app/api/events` | Google sign-in + reader cookies; readers' accounts / reactions / read counts storage; current reader; read/view beacon |
+| `src/components/feed/` | FeedCard + CardShell (like/dislike/star/share), SwipeDeck, Trending, Account (avatar, Google button), ViewTracker, icons |
+| `src/app/p/[id]`, `src/app/takes/[slug]` | Take pages (old `/p/<id>` redirects) |
 | `src/lib/quote-card.tsx` | Branded share-card renderer (next/og, Chillax OTF from `assets/fonts/`) |
 | `src/app/p/[id]/opengraph-image.tsx`, `src/app/api/card/[id]` | OG image per post; downloadable square/wide cards |
 | `src/app/icon.svg`, `src/app/apple-icon.tsx` | Favicon (brain mark on a disc, heavier stroke; inverts in dark tabs; generated) and 180px iPhone home-screen icon |
@@ -255,6 +277,9 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 - **X API is pay-per-use** (Developer Console → Billing → Credits). With no credits, `POST /2/tweets` fails with "credits depleted". The free path is the X web intent `https://x.com/intent/post?text=…` (`intentUrl()` in `xlen.ts`); it must open inside the user's tap or phones block the popup. Autopilot to X would need paid credits.
 - X length: the studio counts what actually goes to X (the X box, or the comment when it's empty) plus 23 for the link, and blocks posting over 280. Fixes: "Use the first sentences" (`fitForX` trims whole sentences, never rewords) or "✦ Draft a short X version". The website keeps the full take.
 - Drafts: if the X post is over 280 (with the link), `draftPosts` retries once with feedback, then falls back to the comment alone.
+- **Read the clock with `await io()` first** (from `next/cache`) in server components that use `Date.now()` (`getViewer()`, the feed): with `partialPrefetching` Next prerenders pages with cookies at runtime and otherwise fails with "encountered the unstable value `Date.now()` while prerendering".
+- **A server action that sets a cookie makes Next refresh the page.** The first like sets `ub_anon`, so anything that depends on "has reacted" re-renders; the swipe deck therefore only hides on its own cookie (`ub_onboarded`).
+- Reader cookies (`ub_user`, `ub_anon`, `ub_onboarded`) are also `Secure` only when `APP_URL` is https, for the same WebKit reason as below.
 - The studio session cookie is `Secure` only when `APP_URL` is https (WebKit on Linux drops Secure cookies on http://127.0.0.1, which broke CI once).
 - X OAuth cookies are per host, so open the app at the same host as `APP_URL`.
 - `design/` holds large PSD/AI files. Consider Git LFS or ignoring them before pushing to a remote.
@@ -284,6 +309,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 ---
 
 ## Changelog
+
+- **2026-12-15.** **New purpose: the home page is now a social-style news feed** for readers (built and tested locally, not deployed yet). Latest news from reputable outlets in every topic, deduplicated; topic chips, search, For you / Latest / Starred; like / dislike / star (works without an account, moves to the account on sign-in); stars and likes rank related stories first ("Related to a story you starred"); first-visit Tinder-style swipe deck with tactile ✕ ★ ♥ buttons; Most read leaderboard from article opens and views (cookieless counting); Sign in with Google (dormant until the OAuth client exists) with Your topics and Delete account; Sam's takes stay in the feed as "Take" cards. Header: avatar / Sign in + theme; social links and Studio moved to the footer. Privacy policy updated (accounts, reactions, counts). Comments postponed. Tests: 3 new unit files (feed, ranking, sign-in), new `tests/e2e/feed.spec.ts` (deck, drag, reactions, Starred, topics, search, Most read, sign-in, topics, delete account).
 
 - **2026-12-15.** YouTube app **v1.2.0** signed with Sam's Apple Developer ID and notarized by Apple, so it opens straight away (no "Apple could not verify" warning). Compiled universal launcher (Intel + Apple silicon) replaces the script executable, as notarization requires; the packager signs, notarizes and staples automatically when the certificate and the `youtube-download` notary profile are on the Mac.
 - **2026-12-15.** YouTube tool is now a single Mac app, **Unwired Brain YouTube Download.app** (release `youtube-download-v1.1.0`): drag it to Applications, open it, the browser shows the tool; Quit button, quits itself ~3 minutes after the tab closes, opening it again reopens the page; asks for Node.js if missing; own icon (brain mark + red download badge). The `.command` launcher is gone. Tests for ping/Quit protection.

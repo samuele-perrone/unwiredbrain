@@ -144,6 +144,23 @@ async function fileUpdate<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
 
 // ---------- public API ----------
 
+/** Stories (without the stored article text and AI results) and posts: what the public site needs, lighter to load. */
+export async function readPublic(): Promise<Pick<DB, "stories" | "posts" | "lastIngestAt">> {
+  if (!usingPostgres()) {
+    const db = await fileRead();
+    return { stories: db.stories, posts: db.posts, lastIngestAt: db.lastIngestAt };
+  }
+  await atRequestTime();
+  const q = sql();
+  await ensureSchema();
+  const [stories, posts, kv] = await Promise.all([
+    q`select data - 'articleText' - 'clean' - 'drafts' as data from ub_stories`,
+    q`select data from ub_posts`,
+    q`select value from ub_kv where key = 'lastIngestAt'`,
+  ]);
+  return { stories: stories.map((r) => r.data), posts: posts.map((r) => r.data), lastIngestAt: kv[0]?.value ?? undefined } as Pick<DB, "stories" | "posts" | "lastIngestAt">;
+}
+
 export const usingPostgres = () => Boolean(process.env.DATABASE_URL);
 
 export function readDB(): Promise<DB> {

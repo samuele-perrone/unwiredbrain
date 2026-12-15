@@ -14,7 +14,7 @@ const plex = IBM_Plex_Mono({ subsets: ["latin"], variable: "--font-plex-mono", w
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: `${SITE_NAME} · ${TAGLINE}`, template: `%s · ${SITE_NAME}` },
-  description: "News from AI, tech, markets, music, science and the world, with one honest take on each story and a link to the original source.",
+  description: "The latest news from trusted publishers on every topic in one feed: filter, search, star what matters, plus one honest take from Unwired Brain.",
   applicationName: SITE_NAME,
   alternates: { canonical: "/", types: { "application/rss+xml": [{ url: "/feed.xml", title: SITE_NAME }] } },
   openGraph: { type: "website", siteName: SITE_NAME, locale: "en_GB", url: "/" },

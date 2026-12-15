@@ -1,19 +1,28 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { readDB } from "@/lib/store";
-import { topicById } from "@/lib/topics";
-import { fmtDate } from "@/lib/time";
+import { io } from "next/cache";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
-import { StoryImage } from "@/components/StoryImage";
-import { isLive } from "@/lib/posts";
-import { postHref } from "@/lib/slug";
-import { ShareMenu } from "@/components/ShareMenu";
-import { appUrl } from "@/lib/x";
+import { FeedCard } from "@/components/feed/FeedCard";
+import { SwipeDeck } from "@/components/feed/SwipeDeck";
+import { Trending } from "@/components/feed/Trending";
+import { ViewTracker } from "@/components/feed/ViewTracker";
+import { GoogleButton } from "@/components/feed/Account";
+import { Icon } from "@/components/feed/icons";
+import { allItems } from "@/lib/news";
+import { inTopics, leaderboard, searchItems, type FeedItem } from "@/lib/feed";
+import { buildProfile, rankForYou, swipeDeck, type Ranked } from "@/lib/recommend";
+import { counts, likeCounts } from "@/lib/social";
+import { getViewer } from "@/lib/viewer";
+import { signInEnabled } from "@/lib/google";
+import { TOPICS, topicById } from "@/lib/topics";
 import { SITE_NAME, SITE_URL, SOCIALS, TAGLINE } from "@/lib/site";
+import type { TopicId } from "@/lib/types";
 
-export default function Home() {
+const PAGE = 30;
+
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex-1 flex flex-col">
       <script
@@ -22,89 +31,199 @@ export default function Home() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@graph": [
-              { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: TAGLINE },
+              { "@type": "WebSite", name: SITE_NAME, url: SITE_URL, description: TAGLINE, potentialAction: { "@type": "SearchAction", target: `${SITE_URL}/?q={search_term_string}`, "query-input": "required name=search_term_string" } },
               { "@type": "Organization", name: SITE_NAME, url: SITE_URL, logo: `${SITE_URL}/apple-icon`, sameAs: SOCIALS },
             ],
           }),
         }}
       />
       <SiteHeader />
-      <h1 className="sr-only">{`${SITE_NAME}: ${TAGLINE}`}</h1>
-      <main id="main" className="mx-auto w-full max-w-5xl px-4 py-8 flex-1">
-        <Suspense fallback={<p className="label">Loading…</p>}>
-          <Feed />
-        </Suspense>
-      </main>
+      <h1 className="sr-only">{`${SITE_NAME}: the latest news from trusted sources`}</h1>
+      <Suspense fallback={<FeedSkeleton />}>
+        <Feed searchParams={searchParams} />
+      </Suspense>
       <SiteFooter />
+      <ViewTracker />
     </div>
   );
 }
 
-async function Feed() {
-  const db = await readDB();
-  const posts = db.posts.filter((p) => p.platform === "site" && isLive(p)).sort((a, b) => (b.publishAt ?? b.postedAt).localeCompare(a.publishAt ?? a.postedAt));
-  const story = (id: string) => db.stories.find((s) => s.id === id);
-  const [lead, ...rest] = posts;
-
-  if (!lead) {
-    return (
-      <div className="py-24 text-center flex flex-col gap-3 items-center">
-        <p className="font-display text-2xl">Nothing here yet.</p>
-        <p className="text-ink2">The first takes are on their way.</p>
+function FeedSkeleton() {
+  return (
+    <main id="main" className="mx-auto w-full max-w-6xl px-4 py-6 flex-1" aria-busy="true">
+      <p className="sr-only">Loading the news…</p>
+      <div className="mx-auto max-w-[620px] flex flex-col gap-4">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-80 rounded-2xl border border-line bg-paper animate-pulse" />
+        ))}
       </div>
-    );
-  }
+    </main>
+  );
+}
 
-  const ls = story(lead.storyId);
-  const abs = (href: string) => `${appUrl()}${href}`;
-  const lt = topicById(ls?.topic ?? "world");
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+
+function href(base: Record<string, string | undefined>, change: Record<string, string | undefined>) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries({ ...base, ...change })) if (v) p.set(k, v);
+  const s = p.toString();
+  return s ? `/?${s}` : "/";
+}
+
+async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const sp = await searchParams;
+  await io(); // ranking reads the clock: per request
+  const q = one(sp.q).trim().slice(0, 100);
+  const topicParam = one(sp.topic);
+  const topic = TOPICS.some((t) => t.id === topicParam) ? (topicParam as TopicId) : undefined;
+  const tab = one(sp.tab) === "latest" ? "latest" : "foryou";
+  const n = Math.min(200, Math.max(PAGE, Number(one(sp.n)) || PAGE));
+
+  const [items, viewer, day] = await Promise.all([allItems(), getViewer(), counts(24).catch(() => new Map())]);
+  const week = day.size >= 3 ? day : await counts(168).catch(() => new Map());
+  const user = viewer.user;
+  const myTopics = user?.topics ?? null;
+
+  // Search looks through everything; otherwise the reader's own topics (or the chosen chip).
+  let pool: FeedItem[] = q ? searchItems(items, q) : inTopics(items, myTopics);
+  if (topic) pool = inTopics(q ? pool : items, [topic]);
+
+  const profile = buildProfile(viewer.reactions);
+  const popularity = new Map([...week].map(([id, c]) => [id, c.clicks * 3 + c.views]));
+  const ranked: Ranked<FeedItem>[] =
+    tab === "latest" || q ? pool.filter((i) => !profile.hidden.has(i.id)).map((item) => ({ item, score: 0 })) : rankForYou(pool, profile, popularity);
+  const shown = ranked.slice(0, n);
+  const likes = await likeCounts(shown.map((r) => r.item.id)).catch(() => new Map<string, number>());
+  const mine = new Map(viewer.reactions.map((r) => [r.itemId, r]));
+  const leaders = leaderboard(inTopics(items, myTopics), week);
+  const boardTitle = week.size === 0 ? "Most talked about" : week === day ? "Most read today" : "Most read this week";
+  const showDeck = !viewer.onboarded && !q && !topic && tab === "foryou";
+  const deck = showDeck ? swipeDeck(inTopics(items, myTopics)) : [];
+  const chips = myTopics ? TOPICS.filter((t) => myTopics.includes(t.id)) : TOPICS;
+  const base = { q: q || undefined, topic, tab: tab === "latest" ? "latest" : undefined };
+  const notice = one(sp.saved) === "topics" ? "Your topics are saved." : one(sp.deleted) ? "Your account and everything in it were deleted." : "";
 
   return (
-    <div className="grid gap-10 md:grid-cols-[1.5fr_1fr]">
-      <article className="flex flex-col gap-4">
-        <Link href={postHref(lead)} tabIndex={-1} aria-hidden="true">
-          <StoryImage src={ls?.image} source={ls?.source ?? ""} color={lt.color} className="aspect-[16/9] w-full" rounded="rounded-2xl" priority />
-        </Link>
-        <div className="label">{lt.label} · {fmtDate(lead.publishAt ?? lead.postedAt)}</div>
-        <Link href={postHref(lead)} className="font-display text-3xl md:text-4xl font-medium leading-tight hover:underline text-balance">{lead.headline}</Link>
-        <p className="font-display text-xl md:text-2xl leading-snug border-l-[3px] border-take pl-4 text-take">{lead.comment}</p>
-        {lead.text && <p className="text-ink2">{lead.text}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          {ls && (
-            <a href={ls.url} target="_blank" rel="noopener noreferrer" className="label hover:text-ink">
-              Source: {ls.source || "original article"} ↗
-            </a>
-          )}
-          <ShareMenu url={abs(postHref(lead))} headline={lead.headline ?? ""} comment={lead.comment} variant="full" />
-        </div>
-      </article>
-      <aside className="flex flex-col">
-        <h2 className="font-display text-base font-medium mb-1">Latest takes</h2>
-        {rest.length === 0 && <p className="text-sm text-ink3">More soon.</p>}
-        {rest.map((p) => {
-          const s = story(p.storyId);
-          return (
-            <div key={p.id} className="py-4 border-b border-line grid grid-cols-[88px_1fr] gap-3">
-              <Link href={postHref(p)} tabIndex={-1} aria-hidden="true">
-                <StoryImage src={s?.image} source={s?.source ?? ""} color={topicById(s?.topic ?? "world").color} className="aspect-square w-[88px]" rounded="rounded-lg" />
-              </Link>
-              <div className="flex flex-col gap-1 min-w-0">
-                <Link href={postHref(p)} className="flex flex-col gap-1 group">
-                  <span className="text-take line-clamp-3">{p.comment}</span>
-                  <span className="font-display text-sm font-medium text-ink2 group-hover:underline line-clamp-2">{p.headline}</span>
+    <main id="main" className="mx-auto w-full max-w-6xl px-4 py-5 flex-1 grid gap-6 lg:grid-cols-[200px_minmax(0,620px)_300px] lg:justify-center">
+      {/* Left column (large screens): sections and topics */}
+      <nav aria-label="Sections" className="hidden lg:flex flex-col gap-5 sticky top-20 self-start">
+        <ul className="flex flex-col gap-1 font-display font-medium">
+          <li><Link href="/" aria-current={!q && !topic && tab === "foryou" ? "page" : undefined} className="block rounded-xl px-3 py-2 hover:bg-wash aria-[current=page]:bg-wash aria-[current=page]:font-semibold">For you</Link></li>
+          <li><Link href="/?tab=latest" aria-current={!q && !topic && tab === "latest" ? "page" : undefined} className="block rounded-xl px-3 py-2 hover:bg-wash aria-[current=page]:bg-wash aria-[current=page]:font-semibold">Latest</Link></li>
+          <li><Link href="/starred" className="block rounded-xl px-3 py-2 hover:bg-wash">Starred</Link></li>
+          <li><Link href="/account" className="block rounded-xl px-3 py-2 hover:bg-wash">{user ? "Your topics" : "Account"}</Link></li>
+        </ul>
+        <div>
+          <h2 className="label px-3 mb-1">Topics</h2>
+          <ul className="flex flex-col text-sm">
+            {chips.map((t) => (
+              <li key={t.id}>
+                <Link href={href(base, { topic: t.id, q: undefined })} aria-current={topic === t.id ? "page" : undefined} className="flex items-center gap-2 rounded-lg px-3 py-1.5 text-ink2 hover:bg-wash hover:text-ink aria-[current=page]:text-ink aria-[current=page]:font-semibold">
+                  <span className="h-2 w-2 rounded-full" style={{ background: t.color }} aria-hidden="true" /> {t.label}
                 </Link>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="label normal-case tracking-normal">{s?.source} · {fmtDate(p.publishAt ?? p.postedAt)}</span>
-                  <ShareMenu url={abs(postHref(p))} headline={p.headline ?? ""} comment={p.comment} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
-        <div className="mt-6">
-          <NewsletterSignup compact />
+              </li>
+            ))}
+          </ul>
         </div>
+      </nav>
+
+      {/* Centre: the feed */}
+      <div className="flex flex-col gap-4 min-w-0">
+        {notice && <p role="status" className="rounded-xl border border-line bg-paper px-4 py-2 text-sm">{notice}</p>}
+
+        <form action="/" role="search" className="relative">
+          <label htmlFor="q" className="sr-only">Search the news</label>
+          <Icon name="search" className="h-5 w-5 absolute left-3.5 top-1/2 -translate-y-1/2 text-ink3 pointer-events-none" />
+          <input id="q" name="q" type="search" defaultValue={q} placeholder="Search the news" enterKeyHint="search" className="field !rounded-full !pl-11 !py-2.5" />
+          {topic && <input type="hidden" name="topic" value={topic} />}
+        </form>
+
+        {!q && (
+          <div className="flex items-center gap-1 border-b border-line lg:hidden" role="navigation" aria-label="Feed">
+            {[
+              { id: "foryou", label: "For you" },
+              { id: "latest", label: "Latest" },
+            ].map((t) => (
+              <Link key={t.id} href={href(base, { tab: t.id === "latest" ? "latest" : undefined })} aria-current={tab === t.id ? "page" : undefined} className="px-4 py-2.5 font-display font-medium text-ink2 border-b-2 border-transparent -mb-px aria-[current=page]:text-ink aria-[current=page]:border-ink">
+                {t.label}
+              </Link>
+            ))}
+            <Link href="/starred" className="px-4 py-2.5 font-display font-medium text-ink2">Starred</Link>
+          </div>
+        )}
+
+        <nav aria-label="Topics" className="no-scrollbar -mx-4 px-4 flex gap-2 overflow-x-auto pb-1">
+          <Link href={href(base, { topic: undefined })} aria-current={!topic ? "page" : undefined} className="shrink-0 rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm font-display font-medium aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:border-ink">
+            {myTopics ? "My topics" : "All"}
+          </Link>
+          {chips.map((t) => (
+            <Link key={t.id} href={href(base, { topic: t.id })} aria-current={topic === t.id ? "page" : undefined} className="shrink-0 rounded-full border border-line bg-paper px-3.5 py-1.5 text-sm font-display font-medium aria-[current=page]:bg-ink aria-[current=page]:text-paper aria-[current=page]:border-ink">
+              {t.label}
+            </Link>
+          ))}
+          {user && (
+            <Link href="/account#topics" className="shrink-0 rounded-full border border-dashed border-line px-3.5 py-1.5 text-sm font-display font-medium text-ink2">
+              Edit topics
+            </Link>
+          )}
+        </nav>
+
+        {!q && !topic && (
+          <div className="lg:hidden">
+            <Trending leaders={leaders} title={boardTitle} layout="row" />
+          </div>
+        )}
+
+        {showDeck && deck.length >= 3 && (
+          <SwipeDeck
+            cards={deck.map((d) => ({ id: d.id, title: d.title, summary: d.summary, source: d.source, topic: topicById(d.topic).label, color: topicById(d.topic).color, image: d.image, url: d.url }))}
+          />
+        )}
+
+        <h2 className="sr-only">{q ? `Results for “${q}”` : topic ? topicById(topic).label : tab === "latest" ? "Latest news" : "Your feed"}</h2>
+        {q && (
+          <p className="text-sm text-ink2" role="status">
+            {ranked.length ? `${ranked.length} ${ranked.length === 1 ? "story" : "stories"} for “${q}”${topic ? ` in ${topicById(topic).label}` : ""}.` : `No stories match “${q}”. Try fewer or different words.`}{" "}
+            <Link href={href(base, { q: undefined })} className="underline underline-offset-4">Clear search</Link>
+          </p>
+        )}
+        {!q && ranked.length === 0 && <p className="py-16 text-center text-ink2">No news here yet. Check back soon.</p>}
+
+        <ul className="flex flex-col gap-4">
+          {shown.map((r, i) => (
+            <li key={r.item.id}>
+              <FeedCard
+                item={r.item}
+                state={{ vote: mine.get(r.item.id)?.vote ?? 0, starred: mine.get(r.item.id)?.starred ?? false }}
+                likes={likes.get(r.item.id) ?? 0}
+                reason={r.reason}
+                siteUrl={SITE_URL}
+                priority={i === 0}
+              />
+            </li>
+          ))}
+        </ul>
+        {ranked.length > n && (
+          <Link href={href(base, { n: String(n + PAGE) })} scroll={false} className="press mx-auto">
+            Show more
+          </Link>
+        )}
+      </div>
+
+      {/* Right column (under the feed on phones): leaderboard, sign-in, newsletter */}
+      <aside className="flex flex-col gap-4 lg:sticky lg:top-20 self-start w-full" aria-label="More">
+        <div className="hidden lg:block">
+          <Trending leaders={leaders} title={boardTitle} layout="column" />
+        </div>
+        {!user && signInEnabled() && (
+          <section className="rounded-2xl border border-line bg-paper p-4 flex flex-col gap-3" aria-labelledby="join">
+            <h2 id="join" className="font-display font-semibold text-lg">Make it yours</h2>
+            <p className="text-sm text-ink2">Sign in to keep your stars and likes on every device and choose the topics in your feed.</p>
+            <GoogleButton />
+          </section>
+        )}
+        <NewsletterSignup compact />
       </aside>
-    </div>
+    </main>
   );
 }

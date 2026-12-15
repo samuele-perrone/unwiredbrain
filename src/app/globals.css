@@ -167,3 +167,43 @@ body {
 .diff ins { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); text-decoration: none; border-radius: 2px; }
 
 .safe-bottom { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+
+/* Feed buttons that feel physical: a raised key with a solid lip that presses down when tapped. */
+.press {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-2);
+  font-family: var(--font-display);
+  font-weight: 500;
+  box-shadow: 0 3px 0 var(--line);
+  transform: translateY(0);
+  transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease, color 120ms ease;
+  cursor: pointer;
+}
+.press:hover { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 35%, var(--line)); }
+.press:active { transform: translateY(3px); box-shadow: 0 0 0 var(--line); }
+.press:focus-visible { outline: 2px solid var(--take); outline-offset: 2px; }
+.press:disabled { opacity: .6; cursor: progress; }
+.press-sm { min-height: 32px; padding: 0 10px; font-size: .85rem; }
+.press-on-like { color: var(--take); border-color: var(--take); background: var(--take-wash); box-shadow: 0 3px 0 color-mix(in srgb, var(--take) 55%, transparent); }
+.press-on-star { color: var(--warn); border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--paper)); box-shadow: 0 3px 0 color-mix(in srgb, var(--warn) 55%, transparent); }
+.press-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 50%, var(--line)); padding: 0 18px; }
+.press-primary:hover { color: var(--paper); }
+.press-round { width: 64px; height: 64px; padding: 0; box-shadow: 0 5px 0 var(--line), 0 12px 24px -16px rgba(0,0,0,.5); }
+.press-round:active { transform: translateY(5px); box-shadow: 0 0 0 var(--line); }
+.press-round-sm { width: 48px; height: 48px; min-height: 48px; }
+.press-nope { color: var(--take); }
+.press-like { color: var(--ok); }
+.press-starbtn { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .press, .press:active { transition: none; transform: none; } }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
