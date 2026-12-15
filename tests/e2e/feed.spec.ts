@@ -35,9 +35,12 @@ test.describe("news feed", () => {
     const withPhoto = card(page, /telescope spots water/);
     await expect(withPhoto.locator("img")).toHaveAttribute("src", "/brand/unwired-brain-avatar-black.png");
     await expect(withPhoto.getByRole("link", { name: "Test Photographer, CC BY 2.0" })).toHaveAttribute("href", "https://www.flickr.com/photos/test/1");
-    const withLogo = card(page, /calendar app adds widgets/);
-    await expect(withLogo.getByText("Logo:")).toBeVisible();
+    // two stories share this logo: only the first on the page shows it, credited
+    const withLogo = page.locator("main article").filter({ hasText: "Logo:" });
+    await expect(withLogo).toHaveCount(1);
     await expect(withLogo.getByRole("link", { name: /Brand Office, Public domain, via Wikimedia Commons/ })).toBeVisible();
+    // the same picture never shows twice on a page: the later card gets the artwork
+    await expect(page.locator("main article img[src='/brand/unwired-brain-mark-black.png']")).toHaveCount(1);
     const shareCard = await request.get("/api/card/p1-fixture");
     expect(shareCard.status()).toBe(200);
     await page.getByRole("contentinfo").getByRole("link", { name: "For publishers" }).click();

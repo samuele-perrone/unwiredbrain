@@ -125,7 +125,16 @@
       "summary": "A short summary of the story so the card has some text to show.",
       "publishedAt": "2026-12-03T19:00:00.000Z",
       "addedAt": "2026-12-03T12:00:00.000Z",
-      "status": "new"
+      "status": "new",
+      "photo": {
+        "from": "wikimedia",
+        "src": "/brand/unwired-brain-mark-black.png",
+        "by": "Brand Office",
+        "byUrl": "https://commons.wikimedia.org/wiki/File:Test_logo.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Test_logo.svg",
+        "license": "Public domain",
+        "fit": "contain"
+      }
     },
     {
       "id": "st10-fixture",

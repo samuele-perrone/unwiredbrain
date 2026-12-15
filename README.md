@@ -323,7 +323,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
-- **2026-12-15.** No repeated pictures: each subject now has up to ~20 wide, freely licensed Commons photos (plus its main Wikipedia image); each story starts at a different one and skips photos other stories already use (`pickFresh`, `newPictureContext`). Existing Wikimedia pictures were re-picked.
+- **2026-12-15.** No repeated pictures: each subject now has up to ~20 wide, freely licensed Commons photos (plus its main Wikipedia image); each story starts at a different one and skips photos other stories already use (`pickFresh`, `newPictureContext`). Existing Wikimedia pictures were re-picked. A picture already shown higher on a page is never shown again on that page (`withoutRepeats` in `FeedPage.tsx`: the later card gets the artwork).
 
 - **2026-12-15.** More real pictures: names are also taken from the story summary (full names like "Joe Root", "Max Malins"; a headline surname widens to the full name), Title Case headlines are recognised (capitals ignored; photo search uses the summary), filler verbs dropped from searches, surname aliases (Trump, Starmer, Putin…); wrong senses rejected (organs, centuries/years). Openverse matches on photo titles only (tags were too loose). Re-ran the lookup for stories that had the artwork.
 

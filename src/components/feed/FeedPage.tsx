@@ -71,6 +71,17 @@ function FeedSkeleton() {
   );
 }
 
+/** A picture already shown higher on the page isn't shown again: later cards with it get the topic artwork. */
+function withoutRepeats(items: FeedItem[]): FeedItem[] {
+  const seen = new Set<string>();
+  return items.map((i) => {
+    if (!i.photo) return i;
+    if (seen.has(i.photo.src)) return { ...i, photo: undefined };
+    seen.add(i.photo.src);
+    return i;
+  });
+}
+
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
 /** A link within the feed: the topic becomes the path (/topics/ai), the rest stays in the query (?tab=, ?q=, ?n=). */
@@ -199,10 +210,10 @@ async function Feed({ searchParams, forced }: { searchParams: SP; forced?: Topic
         {!q && ranked.length === 0 && <p className="py-16 text-center text-ink2">No news here yet. Check back soon.</p>}
 
         <ul className="flex flex-col gap-4">
-          {shown.map((r, i) => (
+          {withoutRepeats(shown.map((r) => r.item)).map((item, i) => [shown[i], item] as const).map(([r, item], i) => (
             <li key={r.item.id}>
               <FeedCard
-                item={r.item}
+                item={item}
                 state={{ vote: mine.get(r.item.id)?.vote ?? 0, starred: mine.get(r.item.id)?.starred ?? false }}
                 likes={likes.get(r.item.id) ?? 0}
                 reason={r.reason}
