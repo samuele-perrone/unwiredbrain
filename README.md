@@ -69,7 +69,7 @@ A personal newsroom. **How it works (direction set 2026-12-06):** every 6 hours 
 
 ## Tools
 
-Extra tools that live in this repo but aren't part of the website. Each one is published as its own GitHub release (tags `<tool>-vX.Y.Z`, separate from the site's `vX.Y.Z` releases): **https://github.com/sam-perrone/unwiredbrain/releases**
+Extra tools that live in this repo but aren't part of the website. Each one is published as its own GitHub release (tags `<tool>-vX.Y.Z`, separate from the site's `vX.Y.Z` releases): **https://github.com/samuele-perrone/unwiredbrain/releases**
 
 | Tool | What it does | Get it |
 |---|---|---|
@@ -90,7 +90,7 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 - [ ] **Newsletter on Substack** (decided 2026-12-06, built and waiting): create the Unwired Brain publication on substack.com (the handle `@unwiredbrain` exists, but it has no publication yet) → send Claude its address (e.g. `https://unwiredbrain.substack.com`) or set `NEXT_PUBLIC_SUBSTACK_URL` in Vercel (Production) and redeploy. Then the signup box shows on the site. Each week: Studio → Newsletter → Copy issue → paste into a new Substack post → send.
 - [ ] **Affiliate links** (right after the newsletter): Amazon Associates UK and/or Skimlinks on tech, apps and music posts.
 - [ ] **Contact email** for the privacy page (`NEXT_PUBLIC_CONTACT_EMAIL`), or keep "contact us on X / Instagram / Facebook".
-- [x] **Pushed to GitHub**: github.com/sam-perrone/unwiredbrain (remote uses SSH, `git@github.com:sam-perrone/unwiredbrain.git`, because GitHub doesn't accept passwords over HTTPS). Local folder renamed to `~/Sites/unwiredbrain` (2026-12-04).
+- [x] **Pushed to GitHub**: github.com/samuele-perrone/unwiredbrain (remote uses SSH, `git@github.com:samuele-perrone/unwiredbrain.git`, because GitHub doesn't accept passwords over HTTPS). Local folder renamed to `~/Sites/unwiredbrain` (2026-12-04).
 - [ ] Optional: connect the GitHub repo in Vercel for automatic deploys on push.
 - [ ] ~~Meta developer app~~ Not needed while sharing is manual (2026-12-06). For later automatic posting: see [Connecting Facebook and Instagram](#connecting-facebook-and-instagram).
 - [ ] Decide: English only, or Italian too?
