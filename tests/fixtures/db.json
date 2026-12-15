@@ -53,7 +53,13 @@
       "summary": "A short summary of the story so the card has some text to show.",
       "publishedAt": "2026-12-03T14:00:00.000Z",
       "addedAt": "2026-12-03T12:00:00.000Z",
-      "status": "new"
+      "status": "new",
+      "photo": {
+        "src": "/brand/unwired-brain-avatar-black.png",
+        "by": "Test Photographer",
+        "byUrl": "https://www.pexels.com/@test",
+        "page": "https://www.pexels.com/photo/test-1/"
+      }
     },
     {
       "id": "st05-fixture",

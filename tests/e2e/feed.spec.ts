@@ -29,9 +29,14 @@ test.describe("news feed", () => {
   test("safe to monetise: no publisher photos, short teasers, a For publishers page", async ({ page, request }) => {
     await page.goto("/?tab=latest");
     await expect(page.locator("main article").first()).toBeVisible();
-    await expect(page.locator("main article img")).toHaveCount(0);
-    const card = await request.get("/api/card/p1-fixture");
-    expect(card.status()).toBe(200);
+    // no publisher photos: our topic artwork, or a credited free stock photo
+    await expect(page.locator("main article img:not([src^='/brand/'])")).toHaveCount(0);
+    await expect(card(page, /bitcoin miners/).locator("svg[viewBox='0 0 320 180']")).toBeVisible();
+    const withPhoto = card(page, /telescope spots water/);
+    await expect(withPhoto.locator("img")).toHaveAttribute("src", "/brand/unwired-brain-avatar-black.png");
+    await expect(withPhoto.getByRole("link", { name: "Test Photographer / Pexels" })).toHaveAttribute("href", "https://www.pexels.com/photo/test-1/");
+    const shareCard = await request.get("/api/card/p1-fixture");
+    expect(shareCard.status()).toBe(200);
     await page.getByRole("contentinfo").getByRole("link", { name: "For publishers" }).click();
     await expect(page.getByRole("heading", { name: "For publishers", level: 1 })).toBeVisible();
     await expect(page.getByText(/never copy or republish/)).toBeVisible();

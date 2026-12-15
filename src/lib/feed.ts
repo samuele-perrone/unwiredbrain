@@ -4,6 +4,7 @@ import { postHref } from "./slug";
 import { isLive } from "./posts";
 import type { Post, Story, TopicId } from "./types";
 import { isOptedOut, teaser } from "./rights";
+import type { StockPhoto } from "./pictures";
 
 /**
  * The public news feed (unwiredbrain.com home): every recent story, each once (the most reliable free outlet's
@@ -21,6 +22,8 @@ export interface FeedItem {
   topic: TopicId;
   url: string;
   image?: string;
+  /** Free stock photo picked for the story (Pexels), shown instead of the publisher's photo. */
+  photo?: StockPhoto;
   publishedAt: string;
   /** How many other outlets ran the same story ("most talked about"). */
   coverage: number;
@@ -32,7 +35,7 @@ export interface FeedItem {
 }
 
 /** What gets saved with a reaction, so starred stories survive after old news is cleared out. */
-export type ItemSnapshot = Pick<FeedItem, "id" | "kind" | "title" | "summary" | "source" | "topic" | "url" | "image" | "publishedAt" | "comment">;
+export type ItemSnapshot = Pick<FeedItem, "id" | "kind" | "title" | "summary" | "source" | "topic" | "url" | "image" | "photo" | "publishedAt" | "comment">;
 
 export const snapshot = (i: FeedItem): ItemSnapshot => ({
   id: i.id,
@@ -43,6 +46,7 @@ export const snapshot = (i: FeedItem): ItemSnapshot => ({
   topic: i.topic,
   url: i.url,
   image: i.image,
+  ...(i.photo ? { photo: i.photo } : {}),
   publishedAt: i.publishedAt,
   ...(i.comment ? { comment: i.comment } : {}),
 });
@@ -89,6 +93,7 @@ export function clusterStories(stories: Story[], now = Date.now()): FeedItem[] {
       topic: mostCommon(topics),
       url: s.url,
       image: s.image,
+      ...(s.photo ? { photo: s.photo } : {}),
       publishedAt: s.publishedAt,
       coverage: sources.size - 1,
       ...(isUKStory(s) ? { uk: true } : {}),

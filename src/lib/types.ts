@@ -30,6 +30,8 @@ export interface Story {
   /** Came from a UK news feed (BBC UK, Sky News UK, Guardian UK…); ranked higher on tonight's list. */
   uk?: boolean;
   articleText?: string;
+  /** Stock photo for the public card (null = looked, none suitable: the topic artwork is used). */
+  photo?: import("./pictures").StockPhoto | null;
   comment?: string;
   clean?: CleanResult;
   drafts?: Drafts;

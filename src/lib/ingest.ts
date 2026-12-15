@@ -156,7 +156,35 @@ export async function ingest(): Promise<number> {
   });
 
   await enrichLatest();
+  await addPhotos().catch((e) => console.error("[ingest] photos failed", e));
   return added;
+}
+
+/**
+ * Stock photos for the public feed (lib/pexels.ts): the newest feed stories that haven't been looked up yet, at most
+ * 60 a run (Pexels allows 200 searches an hour). `photo: null` = looked, nothing suitable: the topic artwork shows.
+ */
+async function addPhotos(limit = 60) {
+  const { pexelsConfigured, findPhoto } = await import("./pexels");
+  if (!pexelsConfigured()) return;
+  const { clusterStories } = await import("./feed");
+  const { stories } = await readDB();
+  const listed = new Set(clusterStories(stories).map((i) => i.id));
+  const todo = stories.filter((s) => listed.has(s.id) && s.photo === undefined).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit);
+  const found: { id: string; photo: Story["photo"] }[] = [];
+  for (let i = 0; i < todo.length; i += 4) {
+    const batch = await Promise.allSettled(todo.slice(i, i + 4).map(async (s) => ({ id: s.id, photo: await findPhoto(s.id, s.title) })));
+    for (const r of batch) if (r.status === "fulfilled") found.push(r.value);
+    if (batch.some((r) => r.status === "rejected" && /rate limit/.test(String(r.reason)))) break;
+  }
+  if (!found.length) return;
+  await updateDB((db) => {
+    for (const f of found) {
+      const s = db.stories.find((x) => x.id === f.id);
+      if (s) s.photo = f.photo;
+    }
+  });
+  console.log(`[ingest] photos: ${found.filter((f) => f.photo).length} found, ${found.filter((f) => !f.photo).length} artwork`);
 }
 
 /** For the stories on the list, read the article page: main image if the feed had none, and full text for the AI. */
