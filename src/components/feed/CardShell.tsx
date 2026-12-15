@@ -4,6 +4,7 @@ import { useState, useTransition, type ReactNode } from "react";
 import { reactTo, type ReactState } from "@/app/actions";
 import { ShareMenu } from "@/components/ShareMenu";
 import { Icon } from "./icons";
+import { track } from "@/lib/track";
 
 interface Props {
   id: string;
@@ -34,6 +35,7 @@ export function CardShell({ id, title, shareUrl, initial, likes, reason, take = 
     const before = state;
     setState({ ...state, ...change });
     setError("");
+    track(change.starred !== undefined ? (change.starred ? "star" : "unstar") : change.vote === 1 ? "like" : change.vote === -1 ? "dislike" : "unreact", { item_id: id });
     start(async () => {
       try {
         setState(await reactTo(id, change));

@@ -5,6 +5,7 @@ import { neon } from "@neondatabase/serverless";
 import type { ItemSnapshot } from "./feed";
 import type { Reaction } from "./recommend";
 import type { TopicId } from "./types";
+import type { EventRow } from "./insights";
 
 /**
  * Readers' data: accounts (Google sign-in), likes/dislikes/stars, and click/view counts for the leaderboard.
@@ -19,6 +20,11 @@ export interface User {
   picture?: string;
   /** Topics shown in this reader's feed; null = all. */
   topics: TopicId[] | null;
+  /** When they opted in to the weekly roundup email (null = not opted in). */
+  roundupAt?: string | null;
+  /** When they opted in to offers from partners (null = not opted in). */
+  partnersAt?: string | null;
+  createdAt?: string;
 }
 
 export interface Counts {
@@ -26,12 +32,16 @@ export interface Counts {
   views: number;
 }
 
-type EventKind = "click" | "view";
+type EventKind = "click" | "view" | "search";
+export interface EventMeta {
+  topic?: string;
+  source?: string;
+}
 
 interface FileData {
   users: Record<string, User>;
   reactions: (Reaction & { actor: string; at: string })[];
-  events: Record<string, { itemId: string; kind: EventKind; at: string }>;
+  events: Record<string, { itemId: string; kind: EventKind; at: string } & EventMeta>;
 }
 
 const pgOn = () => Boolean(process.env.DATABASE_URL);
@@ -48,6 +58,10 @@ async function sql() {
     await q`alter table ub_reactions add column if not exists starred_at timestamptz`;
     await q`create table if not exists ub_events (key text primary key, item_id text not null, kind text not null, at timestamptz not null default now())`;
     await q`create index if not exists ub_events_at on ub_events (at)`;
+    await q`alter table ub_events add column if not exists topic text`;
+    await q`alter table ub_events add column if not exists source text`;
+    await q`alter table ub_users add column if not exists roundup_at timestamptz`;
+    await q`alter table ub_users add column if not exists partners_at timestamptz`;
   })().catch((e) => {
     ready = null;
     throw e;
@@ -89,6 +103,9 @@ const toUser = (r: Record<string, unknown>): User => ({
   name: r.name as string,
   picture: (r.picture as string) || undefined,
   topics: (r.topics as TopicId[] | null) ?? null,
+  roundupAt: r.roundup_at ? new Date(r.roundup_at as string).toISOString() : null,
+  partnersAt: r.partners_at ? new Date(r.partners_at as string).toISOString() : null,
+  createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : undefined,
 });
 
 export async function getUser(id: string): Promise<User | null> {
@@ -100,7 +117,7 @@ export async function getUser(id: string): Promise<User | null> {
 
 export async function upsertUser(u: Omit<User, "topics">): Promise<User> {
   if (!pgOn())
-    return updateFile((d) => (d.users[u.id] = { ...u, topics: d.users[u.id]?.topics ?? null }));
+    return updateFile((d) => (d.users[u.id] = { createdAt: new Date().toISOString(), ...d.users[u.id], ...u, topics: d.users[u.id]?.topics ?? null }));
   const q = await sql();
   const rows = (await q`insert into ub_users (id, email, name, picture) values (${u.id}, ${u.email}, ${u.name}, ${u.picture ?? null})
     on conflict (id) do update set email = excluded.email, name = excluded.name, picture = excluded.picture, seen_at = now()
@@ -115,6 +132,23 @@ export async function setTopics(id: string, topics: TopicId[] | null) {
     }));
   const q = await sql();
   await q`update ub_users set topics = ${topics ? JSON.stringify(topics) : null}::jsonb where id = ${id}`;
+}
+
+/** Email opt-ins (UK law: explicit, recorded with the time; untick to withdraw). Keeps the first opt-in time. */
+export async function setEmailPrefs(id: string, prefs: { roundup: boolean; partners: boolean }) {
+  const now = new Date().toISOString();
+  if (!pgOn())
+    return void (await updateFile((d) => {
+      const u = d.users[id];
+      if (!u) return;
+      u.roundupAt = prefs.roundup ? (u.roundupAt ?? now) : null;
+      u.partnersAt = prefs.partners ? (u.partnersAt ?? now) : null;
+    }));
+  const q = await sql();
+  await q`update ub_users set
+    roundup_at = case when ${prefs.roundup} then coalesce(roundup_at, now()) else null end,
+    partners_at = case when ${prefs.partners} then coalesce(partners_at, now()) else null end
+    where id = ${id}`;
 }
 
 /** Deletes the account and everything it liked, disliked or starred. */
@@ -205,13 +239,14 @@ export async function likeCounts(ids: string[]): Promise<Map<string, number>> {
 // ---------- clicks and views (leaderboard) ----------
 
 /** One count per reader per item per kind per day: `key` is an anonymous hash, so no cookie is needed. */
-export async function recordEvent(key: string, itemId: string, kind: EventKind) {
+export async function recordEvent(key: string, itemId: string, kind: EventKind, meta: EventMeta = {}) {
   if (!pgOn())
     return void (await updateFile((d) => {
-      d.events[key] ??= { itemId, kind, at: new Date().toISOString() };
+      d.events[key] ??= { itemId, kind, at: new Date().toISOString(), ...meta };
     }));
   const q = await sql();
-  await q`insert into ub_events (key, item_id, kind) values (${key}, ${itemId}, ${kind}) on conflict (key) do nothing`;
+  await q`insert into ub_events (key, item_id, kind, topic, source) values (${key}, ${itemId}, ${kind}, ${meta.topic ?? null}, ${meta.source ?? null})
+    on conflict (key) do nothing`;
 }
 
 export async function counts(hours: number): Promise<Map<string, Counts>> {
@@ -224,22 +259,134 @@ export async function counts(hours: number): Promise<Map<string, Counts>> {
   };
   if (!pgOn()) {
     const since = Date.now() - hours * 3600e3;
-    for (const e of Object.values((await readFile()).events)) if (Date.parse(e.at) > since) bump(e.itemId, e.kind, 1);
+    for (const e of Object.values((await readFile()).events)) if (e.kind !== "search" && Date.parse(e.at) > since) bump(e.itemId, e.kind, 1);
     return m;
   }
   const q = await sql();
-  const rows = (await q`select item_id, kind, count(*)::int n from ub_events where at > now() - make_interval(hours => ${hours}) group by item_id, kind`) as Record<string, unknown>[];
+  const rows = (await q`select item_id, kind, count(*)::int n from ub_events where kind <> 'search' and at > now() - make_interval(hours => ${hours}) group by item_id, kind`) as Record<string, unknown>[];
   for (const r of rows) bump(r.item_id as string, r.kind as string, Number(r.n));
   return m;
 }
 
-/** Keeps two weeks of click/view counts. */
+/** Keeps 90 days of click/view/search counts (for the Insights trends). */
 export async function pruneEvents() {
   if (!pgOn())
     return void (await updateFile((d) => {
-      const since = Date.now() - 14 * 864e5;
+      const since = Date.now() - 90 * 864e5;
       for (const [k, e] of Object.entries(d.events)) if (Date.parse(e.at) < since) delete d.events[k];
     }));
   const q = await sql();
-  await q`delete from ub_events where at < now() - interval '14 days'`;
+  await q`delete from ub_events where at < now() - interval '90 days'`;
+}
+
+// ---------- Studio → Insights ----------
+
+/** Daily counts per kind / topic / outlet / search term over the last `days` days. */
+export async function eventRows(days: number): Promise<EventRow[]> {
+  if (!pgOn()) {
+    const since = Date.now() - days * 864e5;
+    const m = new Map<string, EventRow>();
+    for (const e of Object.values((await readFile()).events)) {
+      if (Date.parse(e.at) < since) continue;
+      const row = { day: e.at.slice(0, 10), kind: e.kind, topic: e.topic ?? null, source: e.source ?? null, q: e.kind === "search" ? e.itemId : null };
+      const k = JSON.stringify(row);
+      const r = m.get(k) ?? { ...row, n: 0 };
+      r.n++;
+      m.set(k, r);
+    }
+    return [...m.values()];
+  }
+  const q = await sql();
+  const rows = (await q`select to_char(at at time zone 'UTC', 'YYYY-MM-DD') as day, kind, topic, source,
+      case when kind = 'search' then item_id end as q, count(*)::int as n
+    from ub_events where at > now() - make_interval(days => ${days}) group by 1, 2, 3, 4, 5`) as Record<string, unknown>[];
+  return rows.map((r) => ({ day: r.day as string, kind: r.kind as EventRow["kind"], topic: r.topic as string | null, source: r.source as string | null, q: r.q as string | null, n: Number(r.n) }));
+}
+
+export interface Audience {
+  accounts: number;
+  new7: number;
+  new30: number;
+  roundup: number;
+  partners: number;
+  /** Devices that reacted without an account. */
+  devices: number;
+  likes: number;
+  dislikes: number;
+  stars: number;
+  /** Per topic: signed-in readers who liked or starred it, and how many of them accept partner offers. */
+  segments: { topic: string; readers: number; partners: number }[];
+}
+
+export async function audience(): Promise<Audience> {
+  const now = Date.now();
+  if (!pgOn()) {
+    const d = await readFile();
+    const users = Object.values(d.users);
+    const seg = new Map<string, { readers: Set<string>; partners: Set<string> }>();
+    for (const r of d.reactions) {
+      if (!r.actor.startsWith("g:") || !(r.vote === 1 || r.starred)) continue;
+      const s = seg.get(r.item.topic) ?? { readers: new Set(), partners: new Set() };
+      s.readers.add(r.actor);
+      if (d.users[r.actor]?.partnersAt) s.partners.add(r.actor);
+      seg.set(r.item.topic, s);
+    }
+    const age = (u: User) => now - Date.parse(u.createdAt ?? new Date(0).toISOString());
+    return {
+      accounts: users.length,
+      new7: users.filter((u) => age(u) < 7 * 864e5).length,
+      new30: users.filter((u) => age(u) < 30 * 864e5).length,
+      roundup: users.filter((u) => u.roundupAt).length,
+      partners: users.filter((u) => u.partnersAt).length,
+      devices: new Set(d.reactions.filter((r) => r.actor.startsWith("a:")).map((r) => r.actor)).size,
+      likes: d.reactions.filter((r) => r.vote === 1).length,
+      dislikes: d.reactions.filter((r) => r.vote === -1).length,
+      stars: d.reactions.filter((r) => r.starred).length,
+      segments: [...seg].map(([topic, s]) => ({ topic, readers: s.readers.size, partners: s.partners.size })).sort((a, b) => b.readers - a.readers),
+    };
+  }
+  const q = await sql();
+  const [u, r, seg] = await Promise.all([
+    q`select count(*)::int accounts,
+        count(*) filter (where created_at > now() - interval '7 days')::int new7,
+        count(*) filter (where created_at > now() - interval '30 days')::int new30,
+        count(roundup_at)::int roundup, count(partners_at)::int partners from ub_users`,
+    q`select count(distinct actor) filter (where actor like 'a:%')::int devices,
+        count(*) filter (where vote = 1)::int likes, count(*) filter (where vote = -1)::int dislikes,
+        count(*) filter (where starred)::int stars from ub_reactions`,
+    q`select r.item->>'topic' topic, count(distinct r.actor)::int readers, count(distinct r.actor) filter (where u.partners_at is not null)::int partners
+        from ub_reactions r join ub_users u on u.id = r.actor where r.vote = 1 or r.starred group by 1 order by 2 desc`,
+  ]);
+  const a = (u as Record<string, number>[])[0];
+  const b = (r as Record<string, number>[])[0];
+  return { ...a, ...b, segments: (seg as Record<string, unknown>[]).map((s) => ({ topic: s.topic as string, readers: Number(s.readers), partners: Number(s.partners) })) } as Audience;
+}
+
+/** Readers who opted in to an email, with their 3 favourite topics (from likes and stars): the CSV export. */
+export async function leads(): Promise<{ email: string; name: string; createdAt?: string; roundupAt: string | null; partnersAt: string | null; topics: string[] }[]> {
+  let users: User[];
+  let likes: { actor: string; topic: string }[];
+  if (!pgOn()) {
+    const d = await readFile();
+    users = Object.values(d.users);
+    likes = d.reactions.filter((r) => r.vote === 1 || r.starred).map((r) => ({ actor: r.actor, topic: r.item.topic }));
+  } else {
+    const q = await sql();
+    users = ((await q`select * from ub_users where roundup_at is not null or partners_at is not null order by created_at`) as Record<string, unknown>[]).map(toUser);
+    likes = (await q`select actor, item->>'topic' topic from ub_reactions where (vote = 1 or starred) and actor like 'g:%'`) as { actor: string; topic: string }[];
+  }
+  return users
+    .filter((u) => u.roundupAt || u.partnersAt)
+    .map((u) => {
+      const n = new Map<string, number>();
+      for (const l of likes) if (l.actor === u.id) n.set(l.topic, (n.get(l.topic) ?? 0) + 1);
+      return {
+        email: u.email,
+        name: u.name,
+        createdAt: u.createdAt,
+        roundupAt: u.roundupAt ?? null,
+        partnersAt: u.partnersAt ?? null,
+        topics: [...n].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([t]) => t),
+      };
+    });
 }

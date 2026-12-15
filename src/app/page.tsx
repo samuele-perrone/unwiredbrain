@@ -1,19 +1,23 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { io } from "next/cache";
+import { headers } from "next/headers";
+import { after } from "next/server";
+import { eventKey, isBot } from "@/lib/event-key";
+import { normQuery } from "@/lib/insights";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { FeedCard } from "@/components/feed/FeedCard";
-import { SwipeDeck } from "@/components/feed/SwipeDeck";
 import { Trending } from "@/components/feed/Trending";
 import { ViewTracker } from "@/components/feed/ViewTracker";
 import { GoogleButton } from "@/components/feed/Account";
 import { Icon } from "@/components/feed/icons";
+import { RoundupPrompt } from "@/components/feed/RoundupPrompt";
 import { loadFeed } from "@/lib/news";
 import { inTopics, leaderboard, searchItems, type FeedItem } from "@/lib/feed";
-import { buildProfile, rankForYou, swipeDeck, type Ranked } from "@/lib/recommend";
-import { counts, likeCounts } from "@/lib/social";
+import { buildProfile, rankForYou, type Ranked } from "@/lib/recommend";
+import { counts, likeCounts, recordEvent } from "@/lib/social";
 import { getViewer } from "@/lib/viewer";
 import { signInEnabled } from "@/lib/google";
 import { TOPICS, topicById } from "@/lib/topics";
@@ -79,6 +83,12 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const tab = one(sp.tab) === "latest" ? "latest" : "foryou";
   const n = Math.min(200, Math.max(PAGE, Number(one(sp.n)) || PAGE));
 
+  // Searches are counted (anonymously, once per reader per term per day) for Studio → Insights.
+  if (q && !one(sp.n)) {
+    const h = await headers();
+    if (!isBot(h)) after(async () => recordEvent(await eventKey(h, normQuery(q), "search"), normQuery(q), "search").catch(() => {}));
+  }
+
   const [{ items, lastIngestAt }, viewer, day] = await Promise.all([loadFeed(), getViewer(), counts(24).catch(() => new Map())]);
   const week = day.size >= 3 ? day : await counts(168).catch(() => new Map());
   const user = viewer.user;
@@ -96,8 +106,6 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
   const mine = new Map(viewer.reactions.map((r) => [r.itemId, r]));
   const leaders = leaderboard(inTopics(items, myTopics), week);
   const boardTitle = week.size === 0 ? "Most talked about" : week === day ? "Most read today" : "Most read this week";
-  const showDeck = !viewer.onboarded && !q && !topic && tab === "foryou";
-  const deck = showDeck ? swipeDeck(inTopics(items, myTopics)) : [];
   const chips = myTopics ? TOPICS.filter((t) => myTopics.includes(t.id)) : TOPICS;
   const base = { q: q || undefined, topic, tab: tab === "latest" ? "latest" : undefined };
   const notice = one(sp.saved) === "topics" ? "Your topics are saved." : one(sp.deleted) ? "Your account and everything in it were deleted." : "";
@@ -173,12 +181,6 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
           </div>
         )}
 
-        {showDeck && deck.length >= 3 && (
-          <SwipeDeck
-            cards={deck.map((d) => ({ id: d.id, title: d.title, summary: d.summary, source: d.source, topic: topicById(d.topic).label, color: topicById(d.topic).color, image: d.image, url: d.url }))}
-          />
-        )}
-
         <h2 className="sr-only">{q ? `Results for “${q}”` : topic ? topicById(topic).label : tab === "latest" ? "Latest news" : "Your feed"}</h2>
         {q && (
           <p className="text-sm text-ink2" role="status">
@@ -221,6 +223,7 @@ async function Feed({ searchParams }: { searchParams: PageProps<"/">["searchPara
             <GoogleButton />
           </section>
         )}
+        {user && !user.roundupAt && !viewer.emailsAsked && <RoundupPrompt />}
         <NewsletterSignup compact />
       </aside>
     </main>

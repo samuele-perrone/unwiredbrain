@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { Avatar, GoogleButton } from "@/components/feed/Account";
-import { deleteAccount, saveTopics, signOut } from "@/app/actions";
+import { deleteAccount, saveEmails, saveTopics, signOut } from "@/app/actions";
 import { getViewer } from "@/lib/viewer";
 import { signInEnabled } from "@/lib/google";
 import { TOPICS } from "@/lib/topics";
@@ -74,6 +74,31 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
             ))}
           </fieldset>
           <button type="submit" className="press press-primary self-start">Save topics</button>
+        </form>
+      </section>
+
+      <section id="emails" aria-labelledby="emails-title" className="rounded-2xl border border-line bg-paper p-5 flex flex-col gap-4 scroll-mt-20">
+        <div>
+          <h2 id="emails-title" className="font-display text-xl font-semibold">Emails</h2>
+          <p className="text-sm text-ink2">Only if you want them. Untick any time, or use the unsubscribe link in every email.</p>
+        </div>
+        {sp.saved === "emails" && <p role="status" className="text-sm">Your email choices are saved.</p>}
+        <form action={saveEmails} className="flex flex-col gap-3">
+          <label className="flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 cursor-pointer has-[:checked]:border-ink">
+            <input type="checkbox" name="roundup" defaultChecked={!!user.roundupAt} className="mt-1 h-5 w-5 accent-[var(--ink)]" />
+            <span>
+              <span className="font-display font-medium block">The weekly roundup</span>
+              <span className="text-sm text-ink2">The week’s most-read stories in your topics, and Unwired Brain’s takes. Free.</span>
+            </span>
+          </label>
+          <label className="flex items-start gap-3 rounded-xl border border-line px-3 py-2.5 cursor-pointer has-[:checked]:border-ink">
+            <input type="checkbox" name="partners" defaultChecked={!!user.partnersAt} className="mt-1 h-5 w-5 accent-[var(--ink)]" />
+            <span>
+              <span className="font-display font-medium block">Offers from our partners</span>
+              <span className="text-sm text-ink2">Occasional deals and offers related to the topics you follow, sent by Unwired Brain. We never sell or give away your email address.</span>
+            </span>
+          </label>
+          <button type="submit" className="press press-primary self-start">Save email choices</button>
         </form>
       </section>
 

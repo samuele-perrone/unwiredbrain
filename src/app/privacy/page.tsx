@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { CONTACT, adsEnabled } from "@/lib/ads";
+import { CONTACT, adsEnabled, gaEnabled } from "@/lib/ads";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -12,6 +12,7 @@ const UPDATED = "15 December 2026";
 
 export default function PrivacyPage() {
   const ads = adsEnabled();
+  const ga = gaEnabled();
   return (
     <div className="flex-1 flex flex-col">
       <SiteHeader />
@@ -55,15 +56,28 @@ export default function PrivacyPage() {
             <li>
               <strong>Likes, dislikes and stars.</strong> When you like, dislike or star a story, we save that choice with a copy of the story&apos;s
               headline so we can order your feed. Without an account it&apos;s linked to a random ID in a cookie on your device (<code>ub_anon</code>),
-              set only when you first tap one of those buttons. Finishing or skipping the &ldquo;swipe to tune your feed&rdquo; cards sets a small
-              cookie (<code>ub_onboarded</code>) so they don&apos;t show again.
+              set only when you first tap one of those buttons.
             </li>
             <li>
-              <strong>Most-read counts.</strong> To rank the &ldquo;Most read&rdquo; list we count when a story is opened or stays on screen. Each
-              count is stored against the story with a one-way scrambled code (made from your connection, browser type and the date) so a person
-              is only counted once a day. It can&apos;t be turned back into your address and no cookie is used. Counts are deleted after 14 days.
+              <strong>Reading and search counts.</strong> To rank the &ldquo;Most read&rdquo; list and understand which topics and outlets people
+              read, we count when a story is opened or stays on screen, and which words are searched. Each count is stored with the story&apos;s
+              topic and outlet (or the search words) and a one-way scrambled code (made from your connection, browser type and the date) so a
+              person is only counted once a day. It can&apos;t be turned back into your address and no cookie is used. Counts are deleted after 90
+              days.
             </li>
           </ul>
+
+          {ga && (
+            <>
+              <h2>Google Analytics</h2>
+              <p>
+                If you accept cookies, we use Google Analytics to understand how the site is used (pages visited, stories opened, likes and stars,
+                device and rough location). It sets cookies (<code>_ga</code>) and Google processes the data for us. If you say no, Google
+                Analytics isn&apos;t loaded at all. Change your mind any time with <strong>Cookie settings</strong> in the footer. See{" "}
+                <a href="https://policies.google.com/technologies/partner-sites">how Google uses this data</a>.
+              </p>
+            </>
+          )}
 
           <h2>Accounts (Sign in with Google)</h2>
           <p>
@@ -71,6 +85,15 @@ export default function PrivacyPage() {
             us your name, email address, profile picture and a Google account ID; we don&apos;t get your password or anything else from your
             Google account. We keep these with your topics, likes and stars, and a cookie (<code>ub_user</code>) keeps you signed in for up to 90
             days. You can sign out at any time, and <strong>Your account → Delete account</strong> deletes all of it straight away.
+          </p>
+
+          <h2>Emails (only if you opt in)</h2>
+          <p>
+            Signed-in readers can choose, separately, to receive the <strong>weekly roundup</strong> and <strong>offers from our partners</strong>.
+            Both are off unless you tick them; we record when you did. Partner offers are sent by Unwired Brain, and we never sell or give your
+            email address to partners. We may use your favourite topics (from your likes and stars) to choose what to send you, and count readers
+            per topic in anonymous totals when talking to sponsors. Untick either option in <strong>Your account → Emails</strong>, or use the
+            unsubscribe link in any email.
           </p>
 
           <h2>Advertising and cookies</h2>
@@ -108,6 +131,7 @@ export default function PrivacyPage() {
           <ul>
             <li>Running the site securely and understanding overall traffic: our legitimate interest in operating and improving the website.</li>
             <li>Your account, likes, stars and topics: to provide the features you asked for (our agreement with you when you use them).</li>
+            <li>Emails, partner offers and Google Analytics cookies: your consent, which you can withdraw at any time.</li>
             <li>Personalised advertising cookies (when ads are on): your consent, which you can withdraw at any time.</li>
           </ul>
 
@@ -116,7 +140,7 @@ export default function PrivacyPage() {
             Analytics data is kept in aggregate by Vercel according to its retention settings. Server logs are kept for a short period by Vercel.
             Choices saved in your browser stay until you clear them. Accounts and their likes, stars and topics are kept until you delete the
             account; likes and stars made without an account are kept for as long as the site runs, linked only to the random ID on your device.
-            Most-read counts are deleted after 14 days.
+            Reading and search counts are deleted after 90 days.
           </p>
 
           <h2>Your rights</h2>
@@ -127,7 +151,8 @@ export default function PrivacyPage() {
 
           <h2>Service providers</h2>
           <ul>
-            <li>Vercel Inc. (hosting and analytics)</li>
+            <li>Vercel Inc. (hosting and cookieless visit statistics)</li>
+            {ga && <li>Google (Google Analytics, only with your consent)</li>}
             <li>Neon (database for the site&apos;s content, accounts, likes and stars)</li>
             <li>Google (Sign in with Google, only if you use it)</li>
             {ads && <li>Google (AdSense advertising)</li>}

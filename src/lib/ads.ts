@@ -4,6 +4,12 @@ export const ADSENSE_CLIENT = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() || 
 export const adsEnabled = () => /^ca-pub-\d{10,}$/.test(ADSENSE_CLIENT);
 export const publisherId = () => ADSENSE_CLIENT.replace(/^ca-/, ""); // "pub-…" for ads.txt
 
+/** Google Analytics 4 measurement ID ("G-XXXXXXXXXX", GA → Admin → Data streams). Off until set; loads only after consent. */
+export const GA_ID = process.env.NEXT_PUBLIC_GA_ID?.trim() || "";
+export const gaEnabled = () => /^G-[A-Z0-9]{6,}$/.test(GA_ID);
+/** A cookie banner is needed once anything non-essential (ads or Google Analytics) is switched on. */
+export const consentNeeded = () => adsEnabled() || gaEnabled();
+
 export const CONSENT_KEY = "ub-consent"; // "granted" | "denied" in localStorage
 export const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || "";
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Script from "next/script";
-import { ADSENSE_CLIENT, adsEnabled, consentDefaultsScript } from "@/lib/ads";
+import { ADSENSE_CLIENT, GA_ID, adsEnabled, consentDefaultsScript, consentNeeded, gaEnabled } from "@/lib/ads";
+import { GoogleAnalytics } from "./GoogleAnalytics";
 import { ConsentBanner, CookieSettingsLink } from "./Consent";
 import { newsletterEnabled, subscribeUrl } from "@/lib/newsletter";
 import { SocialLinks } from "./SocialLinks";
@@ -8,6 +9,8 @@ import { SocialLinks } from "./SocialLinks";
 /** Public-site footer. Also hosts the (opt-in) ad setup so ads never load in the private studio. */
 export function SiteFooter() {
   const ads = adsEnabled();
+  const ga = gaEnabled();
+  const consent = consentNeeded();
   return (
     <>
       <footer className="border-t border-line py-6 px-4">
@@ -20,23 +23,22 @@ export function SiteFooter() {
             )}
             <Link href="/privacy" className="label hover:text-ink">Privacy</Link>
             <Link href="/studio" className="label hover:text-ink">Studio</Link>
-            {ads && <CookieSettingsLink />}
+            {consent && <CookieSettingsLink />}
           </span>
         </div>
       </footer>
+      {consent && <script dangerouslySetInnerHTML={{ __html: consentDefaultsScript }} />}
       {ads && (
-        <>
-          <script dangerouslySetInnerHTML={{ __html: consentDefaultsScript }} />
-          <Script
-            id="adsense"
-            async
-            strategy="afterInteractive"
-            crossOrigin="anonymous"
-            src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
-          />
-          <ConsentBanner />
-        </>
+        <Script
+          id="adsense"
+          async
+          strategy="afterInteractive"
+          crossOrigin="anonymous"
+          src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+        />
       )}
+      {ga && <GoogleAnalytics id={GA_ID} />}
+      {consent && <ConsentBanner ads={ads} analytics={ga} />}
     </>
   );
 }

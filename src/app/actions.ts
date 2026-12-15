@@ -1,13 +1,13 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { allItems } from "@/lib/news";
 import { snapshot } from "@/lib/feed";
-import { ONBOARDED_COOKIE, USER_COOKIE, readUserSession } from "@/lib/google";
-import { deleteUser, getReactions, getUser, react, setTopics } from "@/lib/social";
+import { USER_COOKIE, readUserSession } from "@/lib/google";
+import { deleteUser, getReactions, getUser, react, setEmailPrefs, setTopics } from "@/lib/social";
 import { actorForWrite, cookieOpts } from "@/lib/viewer";
+import { EMAILS_ASKED_COOKIE } from "@/lib/google";
 import { TOPICS } from "@/lib/topics";
 import type { TopicId } from "@/lib/types";
 import type { Reaction } from "@/lib/recommend";
@@ -33,12 +33,6 @@ export async function reactTo(itemId: string, change: { vote?: number; starred?:
   return { vote: r.vote, starred: r.starred };
 }
 
-/** Finished (or skipped) the first-visit swipe deck. */
-export async function finishOnboarding() {
-  (await cookies()).set(ONBOARDED_COOKIE, "1", cookieOpts());
-  refresh();
-}
-
 async function signedInUser() {
   const id = await readUserSession((await cookies()).get(USER_COOKIE)?.value);
   const user = id ? await getUser(id) : null;
@@ -53,6 +47,20 @@ export async function saveTopics(form: FormData) {
   const picked = form.getAll("topic").map(String).filter((t): t is TopicId => valid.has(t as TopicId));
   await setTopics(user.id, picked.length === 0 || picked.length === TOPICS.length ? null : picked);
   redirect("/?saved=topics");
+}
+
+/** Your account → Emails: the weekly roundup and partner offers, each a separate, explicit opt-in. */
+export async function saveEmails(form: FormData) {
+  const user = await signedInUser();
+  await setEmailPrefs(user.id, { roundup: form.get("roundup") === "on", partners: form.get("partners") === "on" });
+  redirect("/account?saved=emails#emails");
+}
+
+/** The one-time "Get the weekly roundup?" card in the feed: yes, or no thanks (asked once per device). */
+export async function answerRoundup(yes: boolean) {
+  const user = await signedInUser();
+  if (yes) await setEmailPrefs(user.id, { roundup: true, partners: !!user.partnersAt });
+  (await cookies()).set(EMAILS_ASKED_COOKIE, "1", cookieOpts());
 }
 
 export async function signOut() {

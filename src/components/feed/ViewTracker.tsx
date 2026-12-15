@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { track } from "@/lib/track";
 
 const send = (id: string, kind: "view" | "click") => {
   const body = JSON.stringify({ id, kind });
@@ -39,6 +40,7 @@ export function ViewTracker() {
       if (id && !clicked.has(id)) {
         clicked.add(id);
         send(id, "click");
+        track("read_article", { item_id: id, link_domain: (() => { try { return new URL(a!.href).hostname; } catch { return ""; } })() });
       }
     };
     document.addEventListener("click", onClick, true);

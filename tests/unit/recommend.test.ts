@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildProfile, rankForYou, swipeDeck, type Reaction } from "@/lib/recommend";
+import { buildProfile, rankForYou, type Reaction } from "@/lib/recommend";
 import { snapshot, type FeedItem } from "@/lib/feed";
 import type { TopicId } from "@/lib/types";
 
@@ -67,21 +67,5 @@ describe("For you", () => {
     const sport = item("Match report from Saturday", "sport", 6);
     const ranked = rankForYou([sport, music], buildProfile([{ ...reaction(item("Band wins Grammy", "music", 20), 0, true), starredAt: before }], fetchedAt));
     expect(ranked[0].item).toBe(music);
-  });
-});
-
-describe("the first-visit swipe deck", () => {
-  it("starts with the most talked-about story in each topic, then fills up", () => {
-    const items = [
-      item("World small", "world", 1, { coverage: 1 }),
-      item("World big", "world", 1, { coverage: 5 }),
-      item("Music big", "music", 1, { coverage: 3 }),
-      item("AI one", "ai", 1),
-      item("Take", "ai", 1, { kind: "take" }),
-    ];
-    const deck = swipeDeck(items, 4);
-    expect(deck.slice(0, 3).map((d) => d.title)).toEqual(["World big", "Music big", "AI one"]);
-    expect(deck).toHaveLength(4);
-    expect(deck.some((d) => d.kind === "take")).toBe(false);
   });
 });

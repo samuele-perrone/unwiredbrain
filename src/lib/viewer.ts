@@ -1,7 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { io } from "next/cache";
-import { ANON_COOKIE, ONBOARDED_COOKIE, USER_COOKIE, readUserSession } from "./google";
+import { ANON_COOKIE, EMAILS_ASKED_COOKIE, USER_COOKIE, readUserSession } from "./google";
 import { getReactions, getUser, type User } from "./social";
 import type { Reaction } from "./recommend";
 
@@ -11,8 +11,8 @@ export interface Viewer {
   /** Id that reactions are saved under (user id, or the anonymous device id), null before the first reaction. */
   actor: string | null;
   reactions: Reaction[];
-  /** Finished or skipped the swipe deck on this device. */
-  onboarded: boolean;
+  /** Answered the "weekly roundup by email?" card on this device. */
+  emailsAsked: boolean;
 }
 
 const ANON = /^a:[A-Za-z0-9_-]{16,64}$/;
@@ -25,8 +25,7 @@ export async function getViewer(): Promise<Viewer> {
   const anon = jar.get(ANON_COOKIE)?.value;
   const actor = user?.id ?? (anon && ANON.test(anon) ? anon : null);
   const reactions = actor ? await getReactions(actor).catch(() => []) : [];
-  // The deck shows until it's finished or skipped on this device (signed-in readers with likes already have a profile).
-  return { user, actor, reactions, onboarded: jar.has(ONBOARDED_COOKIE) || (!!user && reactions.length > 0) };
+  return { user, actor, reactions, emailsAsked: jar.has(EMAILS_ASKED_COOKIE) };
 }
 
 const YEAR = 365 * 86400;

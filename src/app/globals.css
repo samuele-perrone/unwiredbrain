@@ -198,12 +198,6 @@ body {
 .press-on-star { color: var(--warn); border-color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, var(--paper)); box-shadow: 0 3px 0 color-mix(in srgb, var(--warn) 55%, transparent); }
 .press-primary { background: var(--ink); color: var(--paper); border-color: var(--ink); box-shadow: 0 3px 0 color-mix(in srgb, var(--ink) 50%, var(--line)); padding: 0 18px; }
 .press-primary:hover { color: var(--paper); }
-.press-round { width: 64px; height: 64px; padding: 0; box-shadow: 0 5px 0 var(--line), 0 12px 24px -16px rgba(0,0,0,.5); }
-.press-round:active { transform: translateY(5px); box-shadow: 0 0 0 var(--line); }
-.press-round-sm { width: 48px; height: 48px; min-height: 48px; }
-.press-nope { color: var(--take); }
-.press-like { color: var(--ok); }
-.press-starbtn { color: var(--warn); }
 @media (prefers-reduced-motion: reduce) { .press, .press:active { transition: none; transform: none; } }
 
 .no-scrollbar { scrollbar-width: none; }

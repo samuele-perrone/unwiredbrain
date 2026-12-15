@@ -9,7 +9,7 @@ import { hmac, safeEqual } from "./session";
 export const USER_COOKIE = "ub_user";
 export const OAUTH_COOKIE = "ub_oauth";
 export const ANON_COOKIE = "ub_anon";
-export const ONBOARDED_COOKIE = "ub_onboarded";
+export const EMAILS_ASKED_COOKIE = "ub_emails_asked";
 const DAYS = 90;
 
 export const googleConfigured = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);

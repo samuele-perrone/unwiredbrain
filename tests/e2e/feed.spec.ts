@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
-import { expectAccessible, expectNoHorizontalScroll } from "./helpers";
+import { expectAccessible, expectNoHorizontalScroll, signIn as studioSignIn } from "./helpers";
 
-// The reader-facing news feed on the home page: topics, search, likes/dislikes/stars, the first-visit swipe deck,
+// The reader-facing news feed on the home page: topics, search, likes/dislikes/stars,
 // the "Most read" board and Google sign-in (a test sign-in stands in for Google here).
 
 const card = (page: Page, title: RegExp) => page.locator("main article").filter({ has: page.getByRole("heading", { name: title }) });
@@ -52,36 +52,9 @@ test.describe("news feed", () => {
     await expectAccessible(page);
   });
 
-  test("first visit: swipe deck with like / not for me buttons, then the feed", async ({ page }) => {
+  test("no swipe banner on the web (kept for a future phone app)", async ({ page }) => {
     await page.goto("/");
-    const deck = page.getByRole("region", { name: "New here? Swipe through the top stories" });
-    await expect(deck).toBeVisible();
-    await expect(deck.getByText("1 of")).toBeVisible();
-    await deck.getByRole("button", { name: /^Like:/ }).click();
-    await expect(deck.getByText("2 of")).toBeVisible();
-    await deck.getByRole("button", { name: /^Not for me:/ }).click();
-    await expect(deck.getByText("3 of")).toBeVisible();
-    await deck.press("ArrowRight");
-    await expect(deck.getByText("4 of")).toBeVisible();
-    await expectAccessible(page);
-    await deck.getByRole("button", { name: "Skip" }).click();
-    await expect(deck).toHaveCount(0);
-    await page.reload();
-    await expect(page.getByRole("region", { name: /Swipe through the top stories/ })).toHaveCount(0);
-  });
-
-  test("the top card can be dragged off like a real card", async ({ page, isMobile }) => {
-    test.skip(isMobile, "mouse drag (touch swipes use the same pointer events)");
-    await page.goto("/");
-    const deck = page.getByRole("region", { name: /Swipe through the top stories/ });
-    const top = deck.locator("[aria-hidden='false']").first();
-    const box = (await top.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + 80);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 80, box.y + 80, { steps: 5 });
-    await page.mouse.move(box.x + box.width / 2 + 220, box.y + 90, { steps: 5 });
-    await page.mouse.up();
-    await expect(deck.getByText("2 of")).toBeVisible();
+    await expect(page.getByRole("region", { name: /Swipe/ })).toHaveCount(0);
   });
 
   test("like, star and dislike; stars are kept on the Starred page", async ({ page }) => {
@@ -115,8 +88,7 @@ test.describe("news feed", () => {
     await expect(page.getByText("Nothing starred yet.")).toBeVisible();
   });
 
-  test("starring, liking and disliking don't reorder For you until the next news fetch", async ({ page, baseURL }) => {
-    await page.context().addCookies([{ name: "ub_onboarded", value: "1", url: baseURL! }]);
+  test("starring, liking and disliking don't reorder For you until the next news fetch", async ({ page }) => {
     await page.goto("/");
     const order = () => page.locator("main article").evaluateAll((els) => els.map((e) => e.getAttribute("data-item")));
     const before = await order();
@@ -179,5 +151,50 @@ test.describe("news feed", () => {
     expect((await request.get("/api/auth/google", { maxRedirects: 0 })).status()).toBe(503);
     const res = await request.get("/api/auth/test?next=//evil.com", { maxRedirects: 0 });
     expect(res.headers()["location"]).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/$/);
+  });
+});
+
+test.describe("leads and insights", () => {
+  test("signed-in readers opt in to emails; the studio sees them in Insights and the leads CSV", async ({ page }, info) => {
+    const name = `Lead ${info.project.name} ${info.repeatEachIndex}-${info.retry}`;
+    const email = `${`g:test-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(2)}@example.com`;
+    await signIn(page, name, "/?q=Octopus");
+    // the one-time roundup card in the feed (under the feed on phones)
+    const prompt = page.getByRole("region", { name: "The weekly roundup" });
+    await expect(prompt).toBeVisible();
+    await prompt.getByRole("button", { name: "Yes, send it" }).click();
+    await expect(page.getByRole("region", { name: "The weekly roundup" })).toHaveCount(0);
+
+    await page.goto("/account#emails");
+    const emails = page.getByRole("region", { name: "Emails" });
+    await expect(emails.getByLabel(/The weekly roundup/)).toBeChecked();
+    await emails.getByLabel(/Offers from our partners/).check();
+    await emails.getByRole("button", { name: "Save email choices" }).click();
+    await expect(page.getByText("Your email choices are saved.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Emails" }).getByLabel(/Offers from our partners/)).toBeChecked();
+    await expectAccessible(page);
+
+    await studioSignIn(page);
+    await page.goto("/studio/insights");
+    await expect(page.getByRole("heading", { name: "Insights", level: 1 })).toBeVisible();
+    await expect(page.getByText("Weekly roundup opt-ins")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Top searches" })).toContainText("octopus");
+    await expectNoHorizontalScroll(page);
+    await expectAccessible(page);
+
+    const csv = await (await page.request.get("/studio/insights/leads.csv")).text();
+    expect(csv.split("\r\n")[0]).toBe("email,name,signed_up,roundup_opt_in,partner_offers_opt_in,top_topics");
+    expect(csv).toContain(email);
+  });
+
+  test("the leads export needs the studio password", async ({ request }) => {
+    const res = await request.get("/studio/insights/leads.csv", { maxRedirects: 0 });
+    expect([302, 307, 401]).toContain(res.status());
+  });
+
+  test("Google Analytics stays off until it's set up", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("script#ga4")).toHaveCount(0);
+    await expect(page.getByRole("dialog", { name: "Cookie choices" })).toHaveCount(0);
   });
 });

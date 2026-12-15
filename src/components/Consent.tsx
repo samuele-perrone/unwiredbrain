@@ -17,6 +17,7 @@ function apply(choice: Choice) {
   } catch {
     // private mode: choice lasts for this page only
   }
+  window.dispatchEvent(new CustomEvent("ub:consent", { detail: choice }));
   window.gtag?.("consent", "update", {
     ad_storage: choice,
     ad_user_data: choice,
@@ -25,8 +26,8 @@ function apply(choice: Choice) {
   });
 }
 
-/** Cookie banner (only rendered when ads are switched on). "Cookie settings" in the footer reopens it. */
-export function ConsentBanner() {
+/** Cookie banner (only rendered when ads or Google Analytics are switched on). "Cookie settings" in the footer reopens it. */
+export function ConsentBanner({ ads, analytics }: { ads: boolean; analytics: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -53,8 +54,19 @@ export function ConsentBanner() {
     <div role="dialog" aria-label="Cookie choices" className="fixed inset-x-0 bottom-0 z-40 px-4 safe-bottom pt-2">
       <div className="mx-auto max-w-2xl rounded-2xl border border-line bg-paper p-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,.5)] flex flex-col gap-3">
         <p className="text-sm text-ink2">
-          Unwired Brain is free and supported by ads from Google. With your OK, Google can use cookies to show ads that are more relevant to
-          you. Say no and you&apos;ll still see ads, just less personalised ones. <Link href="/privacy" className="underline">Privacy policy</Link>
+          {ads && (
+            <>
+              Unwired Brain is free and supported by ads from Google. With your OK, Google can use cookies to show ads that are more relevant
+              to you; say no and you&apos;ll still see ads, just less personalised ones.{" "}
+            </>
+          )}
+          {analytics && (
+            <>
+              {ads ? "We'd also" : "We'd"} like to use Google Analytics cookies to understand how the site is used, so we can improve it.
+              {!ads && " Say no and nothing changes for you."}{" "}
+            </>
+          )}
+          <Link href="/privacy" className="underline">Privacy policy</Link>
         </p>
         <div className="flex flex-wrap gap-2 justify-end">
           <button className="btn btn-ghost" onClick={() => choose("denied")}>No thanks</button>

@@ -86,20 +86,3 @@ export function rankForYou<T extends FeedItem>(items: T[], profile: Profile, now
     })
     .sort((a, b) => b.score - a.score || b.item.publishedAt.localeCompare(a.item.publishedAt));
 }
-
-/**
- * The first-visit swipe deck: the most talked-about story in each topic, so people's first likes and dislikes
- * tell the feed which subjects they care about.
- */
-export function swipeDeck<T extends FeedItem>(items: T[], size = 10): T[] {
-  const stories = items.filter((i) => i.kind === "story");
-  const best = new Map<TopicId, T>();
-  for (const s of [...stories].sort((a, b) => b.coverage - a.coverage || Number(!!b.image) - Number(!!a.image) || b.publishedAt.localeCompare(a.publishedAt)))
-    if (!best.has(s.topic)) best.set(s.topic, s);
-  const deck = [...best.values()];
-  for (const s of stories) {
-    if (deck.length >= size) break;
-    if (!deck.includes(s)) deck.push(s);
-  }
-  return deck.slice(0, size);
-}
