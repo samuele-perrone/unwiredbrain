@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { googleConfigured, signInEnabled } from "@/lib/google";
 import type { User } from "@/lib/social";
 import { GoogleG } from "./icons";
+import { AccountMenu } from "./AccountMenu";
 
 export const signInHref = (next = "/") =>
   googleConfigured() ? `/api/auth/google?next=${encodeURIComponent(next)}` : `/api/auth/test?next=${encodeURIComponent(next)}`;
@@ -17,14 +17,9 @@ export function Avatar({ user, className = "h-9 w-9" }: { user: User; className?
   );
 }
 
-/** Header: the reader's avatar (→ account), or "Sign in" once Google sign-in is set up. */
+/** Header: the reader's avatar (opens a menu with Your account, Starred, Sign out), or "Sign in". */
 export function AccountButton({ user }: { user: User | null }) {
-  if (user)
-    return (
-      <Link href="/account" aria-label={`Your account: ${user.name}`} className="rounded-full focus-visible:outline-2">
-        <Avatar user={user} />
-      </Link>
-    );
+  if (user) return <AccountMenu name={user.name} email={user.email} avatar={<Avatar user={user} />} />;
   if (!signInEnabled()) return null;
   return (
     <a href={signInHref()} className="press press-sm">

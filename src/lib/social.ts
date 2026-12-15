@@ -83,17 +83,42 @@ async function readFile(): Promise<FileData> {
   }
 }
 
+/**
+ * A lock directory shared by every copy of this module (Next bundles pages, actions and routes separately, each with
+ * its own `chain`), so their read-modify-writes can't overwrite each other. Stale after 5 seconds.
+ */
+async function withLock<T>(job: () => Promise<T>): Promise<T> {
+  const lock = `${FILE}.lock`;
+  await fs.mkdir(path.dirname(FILE), { recursive: true });
+  for (let i = 0; ; i++) {
+    try {
+      await fs.mkdir(lock);
+      break;
+    } catch {
+      const age = await fs.stat(lock).then((st) => Date.now() - st.mtimeMs, () => 0);
+      if (age > 5000) await fs.rm(lock, { recursive: true, force: true });
+      else await new Promise((r) => setTimeout(r, 5 + (i % 10)));
+    }
+  }
+  try {
+    return await job();
+  } finally {
+    await fs.rm(lock, { recursive: true, force: true });
+  }
+}
+
 function updateFile<T>(fn: (d: FileData) => T): Promise<T> {
-  const run = chain.then(async () => {
-    const d = await readFile();
-    const out = fn(d);
-    await fs.mkdir(path.dirname(FILE), { recursive: true });
-    // Write a temporary file then rename it, so a read never sees a half-written file.
-    const tmp = `${FILE}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(d));
-    await fs.rename(tmp, FILE);
-    return out;
-  });
+  const run = chain.then(() =>
+    withLock(async () => {
+      const d = await readFile();
+      const out = fn(d);
+      // Write a temporary file then rename it, so a read never sees a half-written file.
+      const tmp = `${FILE}.${process.pid}.${crypto.randomUUID()}.tmp`;
+      await fs.writeFile(tmp, JSON.stringify(d));
+      await fs.rename(tmp, FILE);
+      return out;
+    }),
+  );
   chain = run.catch(() => undefined);
   return run;
 }

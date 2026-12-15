@@ -36,7 +36,7 @@ export default defineConfig({
   webServer: [{
     // Production build against a fixture: no real database, AI or social accounts.
     // Readers' likes/stars/accounts go to a throwaway file, emptied at the start of each run.
-    command: `rm -f .data/e2e-social.json && npm run build && npx next start -H 127.0.0.1 -p ${PORT}`,
+    command: `rm -rf .data/e2e-social.json .data/e2e-social.json.lock && npm run build && npx next start -H 127.0.0.1 -p ${PORT}`,
     url: `http://127.0.0.1:${PORT}/privacy`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,

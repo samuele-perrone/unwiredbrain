@@ -322,6 +322,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-15.** Avatar in the header now opens a menu: name/email, Your account, Starred, **Sign out**. Local JSON store: cross-process lock + atomic writes (tests were flaky; production uses Neon).
+
 - **2026-12-15.** Google sign-in and Google Analytics 4 switched on in production (cookie banner now shows; GA loads only after Accept).
 
 - **2026-12-15.** **Deployed** the news feed, Insights, safe-to-monetise rules and For publishers page to unwiredbrain.com. Google sign-in and GA4 stay hidden until their IDs are set.

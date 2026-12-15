@@ -175,6 +175,20 @@ test.describe("news feed", () => {
     await expect(page.getByText("Nothing starred yet.")).toBeVisible();
   });
 
+  test("the avatar menu has Your account, Starred and Sign out", async ({ page }, info) => {
+    const name = `Menu ${info.project.name} ${info.repeatEachIndex}-${info.retry}`;
+    await signIn(page, name, "/");
+    const avatar = page.getByRole("button", { name: `Account menu: ${name}` });
+    await avatar.click();
+    const menu = page.getByRole("menu");
+    await expect(menu.getByRole("menuitem", { name: "Your account" })).toHaveAttribute("href", "/account");
+    await expect(menu.getByRole("menuitem", { name: "Starred" })).toBeVisible();
+    await expectAccessible(page);
+    await menu.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page.getByRole("banner").getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Account menu/ })).toHaveCount(0);
+  });
+
   test("Google sign-in stays off until it's configured; test sign-in only goes to this site", async ({ request }) => {
     expect((await request.get("/api/auth/google", { maxRedirects: 0 })).status()).toBe(503);
     const res = await request.get("/api/auth/test?next=//evil.com", { maxRedirects: 0 });
