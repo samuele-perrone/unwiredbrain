@@ -42,7 +42,16 @@
       "summary": "A short summary of the story so the card has some text to show.",
       "publishedAt": "2026-12-03T13:00:00.000Z",
       "addedAt": "2026-12-03T12:00:00.000Z",
-      "status": "new"
+      "status": "new",
+      "photo": {
+        "from": "wikimedia",
+        "src": "/brand/unwired-brain-mark-black.png",
+        "by": "Brand Office",
+        "byUrl": "https://commons.wikimedia.org/wiki/File:Test_logo.svg",
+        "page": "https://commons.wikimedia.org/wiki/File:Test_logo.svg",
+        "license": "Public domain",
+        "fit": "contain"
+      }
     },
     {
       "id": "st04-fixture",
@@ -55,10 +64,12 @@
       "addedAt": "2026-12-03T12:00:00.000Z",
       "status": "new",
       "photo": {
+        "from": "openverse",
         "src": "/brand/unwired-brain-avatar-black.png",
         "by": "Test Photographer",
-        "byUrl": "https://www.pexels.com/@test",
-        "page": "https://www.pexels.com/photo/test-1/"
+        "byUrl": "https://www.flickr.com/photos/test/1",
+        "page": "https://www.flickr.com/photos/test/1",
+        "license": "CC BY 2.0"
       }
     },
     {

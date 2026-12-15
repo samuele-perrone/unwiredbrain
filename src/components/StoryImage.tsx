@@ -11,6 +11,8 @@ export function StoryImage({
   className = "",
   rounded = "rounded-xl",
   priority = false,
+  fit = "cover",
+  focus = "center",
 }: {
   src?: string;
   source: string;
@@ -18,17 +20,21 @@ export function StoryImage({
   className?: string;
   rounded?: string;
   priority?: boolean;
+  /** "contain" for logos: the whole image on a plain light background. */
+  fit?: "cover" | "contain";
+  /** "top" for portraits, so faces aren't cropped off. */
+  focus?: "center" | "top";
 }) {
   if (src) {
     return (
-      <div className={`relative overflow-hidden bg-wash ${rounded} ${className}`}>
+      <div className={`relative overflow-hidden ${fit === "contain" ? "bg-white" : "bg-wash"} ${rounded} ${className}`}>
         <img
           src={src}
           alt=""
           referrerPolicy="no-referrer"
           loading={priority ? "eager" : "lazy"}
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover"
+          className={`absolute inset-0 h-full w-full ${fit === "contain" ? "object-contain p-[12%]" : `object-cover ${focus === "top" ? "object-[50%_20%]" : ""}`}`}
         />
       </div>
     );

@@ -34,7 +34,10 @@ test.describe("news feed", () => {
     await expect(card(page, /bitcoin miners/).locator("svg[viewBox='0 0 320 180']")).toBeVisible();
     const withPhoto = card(page, /telescope spots water/);
     await expect(withPhoto.locator("img")).toHaveAttribute("src", "/brand/unwired-brain-avatar-black.png");
-    await expect(withPhoto.getByRole("link", { name: "Test Photographer / Pexels" })).toHaveAttribute("href", "https://www.pexels.com/photo/test-1/");
+    await expect(withPhoto.getByRole("link", { name: "Test Photographer, CC BY 2.0" })).toHaveAttribute("href", "https://www.flickr.com/photos/test/1");
+    const withLogo = card(page, /calendar app adds widgets/);
+    await expect(withLogo.getByText("Logo:")).toBeVisible();
+    await expect(withLogo.getByRole("link", { name: /Brand Office, Public domain, via Wikimedia Commons/ })).toBeVisible();
     const shareCard = await request.get("/api/card/p1-fixture");
     expect(shareCard.status()).toBe(200);
     await page.getByRole("contentinfo").getByRole("link", { name: "For publishers" }).click();

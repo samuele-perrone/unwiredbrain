@@ -31,7 +31,7 @@ export interface Story {
   uk?: boolean;
   articleText?: string;
   /** Stock photo for the public card (null = looked, none suitable: the topic artwork is used). */
-  photo?: import("./pictures").StockPhoto | null;
+  photo?: import("./pictures").CardPhoto | null;
   comment?: string;
   clean?: CleanResult;
   drafts?: Drafts;

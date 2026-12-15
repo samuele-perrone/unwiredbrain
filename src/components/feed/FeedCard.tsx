@@ -86,10 +86,23 @@ export function FeedCard({ item, state, likes, reason, siteUrl, priority = false
           anchor("block mb-1", <StoryImage src={image} source={item.source} color={topic.color} className="aspect-[16/9] w-full" rounded="rounded-xl" priority={priority} />, true)
         ) : item.photo ? (
           <figure className="mb-1">
-            {anchor("block", <StoryImage src={item.photo.src} source={item.source} color={topic.color} className="aspect-[16/9] w-full" rounded="rounded-xl" priority={priority} />, true)}
-            <figcaption className="mt-1 text-[11px] text-ink3">
-              Stock photo:{" "}
-              <a href={item.photo.page} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">{item.photo.by} / Pexels</a>
+            {anchor("block", <StoryImage src={item.photo.src} source={item.source} color={topic.color} className="aspect-[16/9] w-full" rounded="rounded-xl" priority={priority} fit={item.photo.fit} focus={item.photo.focus} />, true)}
+            <figcaption className="mt-1 text-[11px] text-ink3 truncate">
+              {item.photo.from === "wikimedia" ? (
+                <>
+                  {item.photo.fit === "contain" ? "Logo" : "Photo"}:{" "}
+                  <a href={item.photo.page} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                    {item.photo.by}, {item.photo.license}, via Wikimedia Commons
+                  </a>
+                </>
+              ) : (
+                <>
+                  Photo:{" "}
+                  <a href={item.photo.page} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                    {item.photo.by}, {item.photo.license}
+                  </a>
+                </>
+              )}
             </figcaption>
           </figure>
         ) : (

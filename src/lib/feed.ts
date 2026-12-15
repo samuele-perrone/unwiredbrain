@@ -4,7 +4,7 @@ import { postHref } from "./slug";
 import { isLive } from "./posts";
 import type { Post, Story, TopicId } from "./types";
 import { isOptedOut, teaser } from "./rights";
-import type { StockPhoto } from "./pictures";
+import type { CardPhoto } from "./pictures";
 
 /**
  * The public news feed (unwiredbrain.com home): every recent story, each once (the most reliable free outlet's
@@ -22,8 +22,8 @@ export interface FeedItem {
   topic: TopicId;
   url: string;
   image?: string;
-  /** Free stock photo picked for the story (Pexels), shown instead of the publisher's photo. */
-  photo?: StockPhoto;
+  /** Freely licensed picture of the story's subject (Wikimedia) or a free Creative Commons photo (Openverse), credited on the card. */
+  photo?: CardPhoto;
   publishedAt: string;
   /** How many other outlets ran the same story ("most talked about"). */
   coverage: number;
