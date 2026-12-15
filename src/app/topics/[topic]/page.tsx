@@ -10,7 +10,8 @@ const find = (id: string) => TOPICS.find((t) => t.id === id);
 /** "BBC News, The Guardian, Sky News and more": the outlets this topic's feeds come from. */
 function outletsOf(id: TopicId, max = 3): string {
   const names = [...new Set(find(id)!.feeds.map((f) => outletName(f, "")).filter(Boolean))];
-  return names.length > max ? `${names.slice(0, max).join(", ")} and more` : names.join(", ");
+  if (names.length > max) return `${names.slice(0, max).join(", ")} and more`;
+  return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names.join("");
 }
 
 /** The 11 topic pages are known at build time; any other /topics/<x> gets a real 404 from proxy.ts. */
@@ -23,7 +24,7 @@ export async function generateMetadata({ params, searchParams }: PageProps<"/top
   const t = find(topic);
   if (!t) return {};
   const title = `${t.label} news`;
-  const description = `The latest ${t.label.toLowerCase()} news from ${outletsOf(t.id)}, in one feed. Updated every few hours.`;
+  const description = `The latest ${t.label} news from ${outletsOf(t.id)}, in one feed. Updated every few hours.`;
   return {
     title,
     description,
