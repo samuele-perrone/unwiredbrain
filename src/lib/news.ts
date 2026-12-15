@@ -15,7 +15,8 @@ export async function allItems(): Promise<FeedItem[]> {
 /** The feed items plus when news was last fetched (stars count from the fetch after they were made). */
 export async function loadFeed(): Promise<{ items: FeedItem[]; lastIngestAt?: string }> {
   const { stories, posts, lastIngestAt } = await readPublic();
-  const key = `${lastIngestAt}|${stories.length}|${posts.length}|${posts.map((p) => p.editedAt ?? p.postedAt).join()}`;
+  // Includes how many stories have pictures, so a picture backfill shows without waiting for the 10 minutes.
+  const key = `${lastIngestAt}|${stories.length}|${stories.filter((s) => s.photo !== undefined).length}|${posts.length}|${posts.map((p) => p.editedAt ?? p.postedAt).join()}`;
   if (memo && memo.key === key && Date.now() - memo.at < 600_000) return memo;
   const items = [...takeItems(posts, stories), ...clusterStories(stories)].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
   memo = { key, at: Date.now(), items, lastIngestAt };
