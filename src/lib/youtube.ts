@@ -66,8 +66,53 @@ export interface ToolPaths {
   node: string;
 }
 
+/** A part of the video to keep, in seconds (no end = to the end of the video). */
+export interface Trim {
+  start: number;
+  end?: number;
+}
+
+/**
+ * "90", "1:30", "1:02:05" or "1:30.5" → seconds; empty → undefined; anything else → NaN.
+ * Self-contained on purpose: server.ts also sends this function to the page, so both check times the same way.
+ */
+export function parseTime(text?: string | null): number | undefined {
+  const t = (text ?? "").trim().replace(",", ".");
+  if (!t) return undefined;
+  const m = /^(?:(?:(\d+):)?(\d+):)?(\d+(?:\.\d+)?)$/.exec(t);
+  if (!m) return NaN;
+  const h = Number(m[1] ?? 0), min = Number(m[2] ?? 0), s = Number(m[3]);
+  if ((m[2] !== undefined && s >= 60) || (m[1] !== undefined && min >= 60)) return NaN;
+  return h * 3600 + min * 60 + s;
+}
+
+/**
+ * The Start / End boxes → the part to keep (undefined = the whole video), or a plain-English reason they don't work.
+ * `duration` (seconds) is checked when known. Self-contained except for `parseTime`, for the same reason.
+ */
+export function trimRange(from?: string | null, to?: string | null, duration?: number): { ok: true; trim?: Trim } | { ok: false; error: string } {
+  const start = parseTime(from), end = parseTime(to);
+  if (Number.isNaN(start) || Number.isNaN(end)) return { ok: false, error: "Write times like 1:30 or 1:02:05 (or just seconds, like 90)." };
+  const s = start ?? 0;
+  const known = typeof duration === "number" && duration > 0;
+  if (end !== undefined && end <= s) return { ok: false, error: "The end has to be after the start." };
+  if (known && s >= duration) return { ok: false, error: "The start is after the end of the video." };
+  const e = end === undefined || (known && end >= duration) ? undefined : end;
+  return s === 0 && e === undefined ? { ok: true } : { ok: true, trim: e === undefined ? { start: s } : { start: s, end: e } };
+}
+
+/** " (1m30s-2m05s)" for a trimmed file's name (safe on every system: no colons), "" for the whole video. */
+export function clipSuffix(trim?: Trim): string {
+  if (!trim) return "";
+  const stamp = (sec: number) => {
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+    return h ? `${h}h${String(m).padStart(2, "0")}m${String(s).padStart(2, "0")}s` : `${m}m${String(s).padStart(2, "0")}s`;
+  };
+  return ` (${stamp(trim.start)}-${trim.end === undefined ? "end" : stamp(trim.end)})`;
+}
+
 /** yt-dlp arguments for one option. The URL is rebuilt from the id, so nothing the user typed reaches the command line. */
-export function ytDlpArgs(opt: DownloadOption, id: string, dir: string, tools: ToolPaths, maxFilesize?: string): string[] {
+export function ytDlpArgs(opt: DownloadOption, id: string, dir: string, tools: ToolPaths, maxFilesize?: string, trim?: Trim): string[] {
   const common = [
     "--no-playlist",
     "--no-progress",
@@ -76,8 +121,11 @@ export function ytDlpArgs(opt: DownloadOption, id: string, dir: string, tools: T
     "--ffmpeg-location", tools.ffmpeg,
     "--js-runtimes", `node:${tools.node}`,
     "-P", dir,
-    "-o", "%(title).150B.%(ext)s",
+    "-o", `%(title).150B${clipSuffix(trim)}.%(ext)s`,
     ...(maxFilesize ? ["--max-filesize", maxFilesize] : []),
+    // Only the chosen part is fetched, cut exactly at the times (re-encoding around the cuts). Without the second flag
+    // video snaps to the nearest keyframe and audio-only downloads ignore the start altogether (checked 2026-12-15).
+    ...(trim ? ["--download-sections", `*${trim.start}-${trim.end ?? "inf"}`, "--force-keyframes-at-cuts"] : []),
   ];
   let fmt: string[];
   if (opt.kind === "audio") {

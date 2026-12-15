@@ -29,6 +29,44 @@ test.describe("YouTube download tool (Mac)", () => {
     await expectAccessible(page);
   });
 
+  test("trims to the chosen start and end", async ({ page, request }) => {
+    await page.goto(`${TOOL}/`);
+    await page.getByLabel("YouTube link").fill("https://youtu.be/jNQXAC9IVRw");
+    await page.getByRole("button", { name: "Get formats" }).click();
+    const formats = page.getByRole("region", { name: "Download formats" });
+    const trim = formats.getByRole("group", { name: "Trim (optional)" });
+    await expect(trim).toBeVisible();
+    await expect(trim.getByLabel("End")).toHaveAttribute("placeholder", "3:32 (end)");
+    const mp3 = formats.getByRole("link", { name: /^MP3/ });
+
+    await trim.getByLabel("Start").fill("1:23");
+    await trim.getByLabel("End").fill("2:05.5");
+    await expect(trim.getByText("Downloads 1:23 to 2:05.5 (0:42.5) only.")).toBeVisible();
+    await expect(mp3).toHaveAttribute("href", "/api/file?v=jNQXAC9IVRw&f=mp3&from=83&to=125.5");
+    await expectAccessible(page);
+
+    // Wrong order: explained, and the download doesn't start.
+    await trim.getByLabel("End").fill("1:00");
+    await expect(trim.getByText("The end has to be after the start.")).toBeVisible();
+    await expect(trim.getByLabel("Start")).toHaveAttribute("aria-invalid", "true");
+    await mp3.click();
+    await expect(page).toHaveURL(`${TOOL}/`);
+    await expect(trim.getByLabel("Start")).toBeFocused();
+
+    // Start only, then empty again: whole video.
+    await trim.getByLabel("End").fill("");
+    await expect(mp3).toHaveAttribute("href", "/api/file?v=jNQXAC9IVRw&f=mp3&from=83");
+    await trim.getByLabel("Start").fill("");
+    await expect(mp3).toHaveAttribute("href", "/api/file?v=jNQXAC9IVRw&f=mp3");
+    await expectNoHorizontalScroll(page);
+
+    const clip = await request.get(`${TOOL}/api/file?v=jNQXAC9IVRw&f=mp4-720&from=83&to=125.5`);
+    expect(clip.headers()["content-disposition"]).toContain('filename="Sample video for tests (1m23s-2m05s).mp4"');
+    expect(await clip.text()).toBe("fake mp4-720 for jNQXAC9IVRw from 83 to 125.5");
+    await page.goto(`${TOOL}/api/file?v=jNQXAC9IVRw&f=mp3&from=2:00&to=1:00`);
+    await expect(page.getByRole("alert")).toHaveText("The end has to be after the start.");
+  });
+
   test("sends the file as a download and explains bad requests", async ({ page, request }) => {
     const ok = await request.get(`${TOOL}/api/file?v=jNQXAC9IVRw&f=mp3`);
     expect(ok.status()).toBe(200);

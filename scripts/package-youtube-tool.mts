@@ -17,7 +17,7 @@ import sharp from "sharp";
 import { MARK_DOT, MARK_PATHS, MARK_STROKE, MARK_VIEWBOX } from "../src/lib/brand-mark-svg.ts";
 
 const APP_NAME = "Unwired Brain YouTube Download";
-const VERSION = "1.2.0";
+const VERSION = "1.3.0";
 
 const root = join(import.meta.dirname, "..");
 const tool = join(root, "tools/youtube-download");

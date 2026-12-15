@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip } from "node:zlib";
-import { cookiesText, formatDuration, friendlyError, optionsFor, watchUrl, youtubeId, ytDlpArgs, type DownloadOption } from "./youtube.ts";
+import { clipSuffix, cookiesText, formatDuration, friendlyError, optionsFor, watchUrl, youtubeId, ytDlpArgs, type DownloadOption, type Trim } from "./youtube.ts";
 
 /**
  * Runs yt-dlp + ffmpeg for the standalone Mac tool in `tools/youtube-download/`. Plain Node, no Next imports. Nothing is bundled: on first use each tool is fetched from its official GitHub release into
@@ -112,17 +112,18 @@ export interface DownloadedFile {
 }
 
 /** Downloads (and converts) one option into a fresh temp folder. Call `cleanup` once the file has been sent. */
-export async function downloadFile(opt: DownloadOption, id: string, timeoutMs: number): Promise<DownloadedFile> {
+export async function downloadFile(opt: DownloadOption, id: string, timeoutMs: number, trim?: Trim): Promise<DownloadedFile> {
   const dir = await mkdtemp(join(tmpdir(), "ub-dl-"));
   const cleanup = () => rm(dir, { recursive: true, force: true });
   try {
     if (FAKE) {
-      const path = join(dir, `Sample video for tests.${opt.ext}`);
-      await writeFile(path, `fake ${opt.id} for ${id}`);
-      return { path, name: `Sample video for tests.${opt.ext}`, size: (await stat(path)).size, cleanup };
+      const name = `Sample video for tests${clipSuffix(trim)}.${opt.ext}`;
+      const path = join(dir, name);
+      await writeFile(path, `fake ${opt.id} for ${id}${trim ? ` from ${trim.start} to ${trim.end ?? "end"}` : ""}`);
+      return { path, name, size: (await stat(path)).size, cleanup };
     }
     const ffmpeg = await tool("ffmpeg");
-    await run(ytDlpArgs(opt, id, dir, { ffmpeg, node: process.execPath }), timeoutMs);
+    await run(ytDlpArgs(opt, id, dir, { ffmpeg, node: process.execPath }, undefined, trim), timeoutMs);
     const name = (await readdir(dir)).find((f) => f.endsWith(`.${opt.ext}`));
     if (!name) throw new Error(friendlyError("max-filesize"));
     const path = join(dir, name);
@@ -134,7 +135,7 @@ export async function downloadFile(opt: DownloadOption, id: string, timeoutMs: n
 }
 
 export type Lookup =
-  | { ok: true; id: string; title: string; channel?: string; duration: string; thumbnail?: string; video: DownloadOption[]; audio: DownloadOption[] }
+  | { ok: true; id: string; title: string; channel?: string; duration: string; seconds?: number; thumbnail?: string; video: DownloadOption[]; audio: DownloadOption[] }
   | { ok: false; error: string };
 
 /** A pasted link → the video's details and the formats it can be downloaded in. */
@@ -150,6 +151,7 @@ export async function lookup(url: string): Promise<Lookup> {
       title: info.title,
       channel: info.channel,
       duration: formatDuration(info.duration),
+      seconds: info.duration,
       thumbnail: info.thumbnail,
       video: options.filter((o) => o.kind === "video"),
       audio: options.filter((o) => o.kind === "audio"),

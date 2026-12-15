@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allOptions, attachmentHeader, cookiesText, formatDuration, friendlyError, optionById, optionsFor, youtubeId, ytDlpArgs } from "@/lib/youtube";
+import { allOptions, attachmentHeader, clipSuffix, cookiesText, formatDuration, friendlyError, optionById, optionsFor, parseTime, trimRange, youtubeId, ytDlpArgs } from "@/lib/youtube";
 
 const tools = { ffmpeg: "/x/ffmpeg", node: "/x/node" };
 
@@ -107,5 +107,60 @@ describe("cookiesText", () => {
     expect(cookiesText("  ")).toBeNull();
     expect(cookiesText("hello")).toBeNull();
     expect(cookiesText(".google.com\tTRUE\t/\tTRUE\t0\tSID\tx")).toBeNull();
+  });
+});
+
+describe("trimming", () => {
+  it.each([
+    ["90", 90],
+    ["1:30", 90],
+    ["01:30", 90],
+    ["1:02:05", 3725],
+    ["0:07.5", 7.5],
+    ["0:07,5", 7.5],
+    ["  2:00 ", 120],
+  ])("reads %s as %d seconds", (text, sec) => expect(parseTime(text)).toBe(sec));
+
+  it("treats empty as not set and nonsense as invalid", () => {
+    expect(parseTime("")).toBeUndefined();
+    expect(parseTime(null)).toBeUndefined();
+    for (const bad of ["1:75", "1:61:00", "abc", "-5", "1:", ":30", "1:2:3:4", "1m30s"]) expect(parseTime(bad)).toBeNaN();
+  });
+
+  it("turns Start / End into the part to keep", () => {
+    expect(trimRange("", "")).toEqual({ ok: true });
+    expect(trimRange("0:00", "")).toEqual({ ok: true });
+    expect(trimRange("1:23", "2:05")).toEqual({ ok: true, trim: { start: 83, end: 125 } });
+    expect(trimRange("", "0:30")).toEqual({ ok: true, trim: { start: 0, end: 30 } });
+    expect(trimRange("1:00", "")).toEqual({ ok: true, trim: { start: 60 } });
+    // An end at or past the video's end means "to the end".
+    expect(trimRange("1:00", "10:00", 212)).toEqual({ ok: true, trim: { start: 60 } });
+    expect(trimRange("0", "3:32", 212)).toEqual({ ok: true });
+  });
+
+  it("explains times that don't work", () => {
+    expect(trimRange("abc", "")).toEqual({ ok: false, error: expect.stringMatching(/times like 1:30/) });
+    expect(trimRange("2:00", "1:00")).toEqual({ ok: false, error: "The end has to be after the start." });
+    expect(trimRange("1:00", "1:00")).toEqual({ ok: false, error: "The end has to be after the start." });
+    expect(trimRange("4:00", "", 212)).toEqual({ ok: false, error: "The start is after the end of the video." });
+  });
+
+  it("names trimmed files without colons", () => {
+    expect(clipSuffix()).toBe("");
+    expect(clipSuffix({ start: 83, end: 125.5 })).toBe(" (1m23s-2m05s)");
+    expect(clipSuffix({ start: 3725 })).toBe(" (1h02m05s-end)");
+  });
+
+  it("asks yt-dlp for only that part, cut exactly", () => {
+    const video = ytDlpArgs(optionById("mp4-720")!, "jNQXAC9IVRw", "/tmp/a", tools, undefined, { start: 83, end: 125.5 });
+    expect(video[video.indexOf("--download-sections") + 1]).toBe("*83-125.5");
+    expect(video).toContain("--force-keyframes-at-cuts");
+    expect(video[video.indexOf("-o") + 1]).toBe("%(title).150B (1m23s-2m05s).%(ext)s");
+    const audio = ytDlpArgs(optionById("mp3")!, "jNQXAC9IVRw", "/tmp/a", tools, undefined, { start: 60 });
+    expect(audio[audio.indexOf("--download-sections") + 1]).toBe("*60-inf");
+    expect(audio).toContain("--force-keyframes-at-cuts");
+    const whole = ytDlpArgs(optionById("mp3")!, "jNQXAC9IVRw", "/tmp/a", tools);
+    expect(whole).not.toContain("--download-sections");
+    expect(whole[whole.indexOf("-o") + 1]).toBe("%(title).150B.%(ext)s");
   });
 });

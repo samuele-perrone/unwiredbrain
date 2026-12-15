@@ -33,6 +33,14 @@
   ul a span { font-size: .8rem; color: var(--ink3); }
   [hidden] { display: none !important; }
   footer { font-size: .8rem; color: var(--ink3); display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  legend { padding: 0; }
+  .times { display: flex; gap: .75rem; flex-wrap: wrap; }
+  .times > div { flex: 1 1 8rem; }
+  .times label { font-size: .85rem; margin-bottom: .25rem; }
+  .times input { width: 100%; font-variant-numeric: tabular-nums; }
+  .hint { font-size: .85rem; color: var(--ink3); margin: .4rem 0 0; }
+  .hint.bad { color: var(--ink); border-left: 3px solid var(--take); padding-left: .5rem; }
   button.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); padding: .35rem .8rem; font-size: .85rem; }
 </style>
 </head>
@@ -41,7 +49,7 @@
   <header aria-label="Unwired Brain"><!--LOGO--><span>Unwired Brain</span></header>
   <div>
     <h1>YouTube download</h1>
-    <p class="muted">Paste a YouTube link, then pick the video or audio format you want.</p>
+    <p class="muted">Paste a YouTube link, then pick the video or audio format you want. You can keep just part of it.</p>
   </div>
 
   <form id="form">
@@ -59,6 +67,14 @@
       <img id="thumb" alt="">
       <div><h2 id="title"></h2><p id="meta" class="muted"></p></div>
     </div>
+    <fieldset>
+      <legend><h3>Trim (optional)</h3></legend>
+      <div class="times">
+        <div><label for="from">Start</label><input id="from" inputmode="decimal" autocomplete="off" placeholder="0:00" aria-describedby="trimhint"></div>
+        <div><label for="to">End</label><input id="to" inputmode="decimal" autocomplete="off" placeholder="End of video" aria-describedby="trimhint"></div>
+      </div>
+      <p id="trimhint" class="hint" aria-live="polite"></p>
+    </fieldset>
     <div><h3>Video</h3><ul id="video"></ul></div>
     <div><h3>Audio only</h3><ul id="audio"></ul></div>
     <p id="status" class="muted" role="status">The file is downloaded and converted first, so it can take a minute to start.</p>
@@ -67,18 +83,47 @@
   <footer><span>Runs on this Mac only. Files go to your Downloads folder.</span> <button id="quit" type="button" class="ghost">Quit</button></footer>
 </main>
 <script>
+  /*SHARED*/
   const $ = (id) => document.getElementById(id);
+  let seconds; // the video's length, for the trim check
+  const HINT = "Leave both empty for the whole video. Times like 1:30 or 1:02:05.";
   const showError = (msg) => { $("error").textContent = msg; $("error").hidden = !msg; };
+
+  // The part to keep, from the Start / End boxes: updates every format link, or explains what's wrong.
+  function trim() {
+    const r = trimRange($("from").value, $("to").value, seconds);
+    $("trimhint").textContent = r.ok ? (r.trim ? `Downloads ${clip(r.trim)} only.` : HINT) : r.error;
+    $("trimhint").classList.toggle("bad", !r.ok);
+    for (const el of [$("from"), $("to")]) el.setAttribute("aria-invalid", String(!r.ok));
+    document.querySelectorAll("#result ul a").forEach((a) => {
+      const q = new URLSearchParams({ v: a.dataset.v, f: a.dataset.f });
+      if (r.ok && r.trim) { q.set("from", String(r.trim.start)); if (r.trim.end !== undefined) q.set("to", String(r.trim.end)); }
+      a.href = `/api/file?${q}`;
+    });
+    return r;
+  }
+  const clock = (t) => {
+    const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = Math.round((t % 60) * 10) / 10, ss = `${x < 10 ? "0" : ""}${x}`;
+    return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+  };
+  const clip = (t) => `${clock(t.start)} to ${t.end === undefined ? "the end" : clock(t.end)} (${clock((t.end ?? seconds ?? t.start) - t.start)}${t.end === undefined && !seconds ? "+" : ""})`;
+  $("from").addEventListener("input", trim);
+  $("to").addEventListener("input", trim);
 
   function buttons(list, id, el) {
     el.replaceChildren(...list.map((o) => {
       const a = document.createElement("a");
+      a.dataset.v = id;
+      a.dataset.f = o.id;
       a.href = `/api/file?v=${id}&f=${o.id}`;
       a.setAttribute("download", "");
       a.innerHTML = "<b></b><span></span>";
       a.querySelector("b").textContent = o.label;
       a.querySelector("span").textContent = o.detail;
-      a.addEventListener("click", () => { $("status").textContent = `Preparing ${o.label}… the download starts by itself when it's ready. Long videos can take a few minutes.`; });
+      a.addEventListener("click", (e) => {
+        if (!trim().ok) { e.preventDefault(); $("from").focus(); return; }
+        $("status").textContent = `Preparing ${o.label}… the download starts by itself when it's ready. Long videos can take a few minutes.`;
+      });
       const li = document.createElement("li");
       li.append(a);
       return li;
@@ -97,8 +142,11 @@
       $("thumb").src = r.thumbnail || "";
       $("title").textContent = r.title;
       $("meta").textContent = [r.channel, r.duration].filter(Boolean).join(" · ");
+      seconds = r.seconds;
+      $("to").placeholder = r.duration ? `${r.duration} (end)` : "End of video";
       buttons(r.video, r.id, $("video"));
       buttons(r.audio, r.id, $("audio"));
+      trim();
       $("status").textContent = "The file is downloaded and converted first, so it can take a minute to start.";
       $("result").hidden = false;
     } catch {

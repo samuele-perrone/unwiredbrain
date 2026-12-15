@@ -1,6 +1,6 @@
 # YouTube Download (Mac)
 
-A small Unwired Brain tool: paste a YouTube link and download the video (MP4 at any size the video has, or WebM) or just the audio (MP3, M4A, Opus, WAV). It runs on your own Mac, in your browser, and only your Mac can reach it.
+A small Unwired Brain tool: paste a YouTube link and download the video (MP4 at any size the video has, or WebM) or just the audio (MP3, M4A, Opus, WAV), whole or just the part between a start and end time. It runs on your own Mac, in your browser, and only your Mac can reach it.
 
 ## Install and start
 
@@ -13,7 +13,7 @@ From a copy of the whole Unwired Brain repo you can also run `npm run youtube` (
 
 ## Use it
 
-Paste a link (normal, youtu.be, Shorts or Live) → **Get formats** → tap a format. The file is downloaded and converted first, then saves to your Downloads folder. Long videos can take a few minutes.
+Paste a link (normal, youtu.be, Shorts or Live) → **Get formats** → tap a format. To keep only part of it, fill in **Start** and/or **End** under **Trim** first (like `1:30`, `1:02:05` or just seconds, `90`); leave both empty for the whole video. The cut is exact, and the file name says which part it is, e.g. `… (1m23s-2m05s).mp3`. The file is downloaded and converted first, then saves to your Downloads folder. Long videos can take a few minutes.
 
 ## Good to know
 

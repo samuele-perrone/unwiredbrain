@@ -11,7 +11,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { markSvg } from "../../src/lib/brand-mark-svg.ts";
-import { attachmentHeader, optionById } from "../../src/lib/youtube.ts";
+import { attachmentHeader, optionById, parseTime, trimRange } from "../../src/lib/youtube.ts";
 import { downloadFile, lookup } from "../../src/lib/ytdlp-core.ts";
 
 const PORT = Number(process.env.PORT) || 4545;
@@ -20,6 +20,8 @@ const ID = /^[A-Za-z0-9_-]{11}$/;
 const MIME: Record<string, string> = { mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", opus: "audio/ogg", wav: "audio/wav" };
 const page = readFile(join(import.meta.dirname, "index.html"), "utf8");
 const logo = markSvg({ color: "currentColor", pad: 0.08 });
+// The page checks Start / End with the very same functions the server uses.
+const shared = `${parseTime}\n${trimRange}`;
 const APP = process.env.UB_APP === "1";
 const IDLE_MS = Number(process.env.UB_IDLE_MS) || 3 * 60_000; // browsers slow background tabs' timers to once a minute, so allow a few missed pings
 
@@ -51,7 +53,7 @@ const server = createServer(async (req, res) => {
       return;
     }
 
-    if (url.pathname === "/") return send(res, 200, "text/html; charset=utf-8", (await page).replace("<!--LOGO-->", logo));
+    if (url.pathname === "/") return send(res, 200, "text/html; charset=utf-8", (await page).replace("<!--LOGO-->", logo).replace("/*SHARED*/", () => shared));
 
     if (url.pathname === "/api/info") return send(res, 200, "application/json", JSON.stringify(await lookup(url.searchParams.get("url") ?? "")));
 
@@ -63,10 +65,12 @@ const server = createServer(async (req, res) => {
         res.writeHead(303, { Location: `/?${q}` }).end();
       };
       if (!ID.test(v) || !opt) return back("That link or format isn't valid.");
+      const range = trimRange(url.searchParams.get("from"), url.searchParams.get("to"));
+      if (!range.ok) return back(range.error);
       let file;
       active++;
       try {
-        file = await downloadFile(opt, v, 30 * 60_000);
+        file = await downloadFile(opt, v, 30 * 60_000, range.trim);
       } catch (e) {
         active--;
         return back((e as Error).message);
