@@ -226,3 +226,14 @@ export function titleMatches(photoTitle: string, query: string): boolean {
     .filter(Boolean)
     .every((w) => t.includes(w.slice(0, 5)));
 }
+
+/**
+ * One of a subject's pictures for a story: starting at a different place for each story, the first one no other
+ * story uses. `first` is the story's own choice if all are taken.
+ */
+export function pickFresh<T extends { src: string }>(photos: T[], id: string, used: Set<string>): { fresh?: T; first?: T } {
+  if (!photos.length) return {};
+  const start = hash(id) % photos.length;
+  const rotated = [...photos.slice(start), ...photos.slice(0, start)];
+  return { fresh: rotated.find((p) => !used.has(p.src)), first: rotated[0] };
+}

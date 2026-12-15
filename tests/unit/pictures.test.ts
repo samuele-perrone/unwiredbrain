@@ -96,3 +96,20 @@ describe("names from the summary and Title Case headlines", () => {
     expect(photoQuery("Drake Announces Christmastime Livestream Giving Away Cash", "The rapper will stream a holiday concert online.")).toBe("holiday concert rapper");
   });
 });
+
+describe("no repeated pictures", () => {
+  it("gives each story a different picture of the same subject while there are unused ones", async () => {
+    const { pickFresh } = await import("@/lib/pictures");
+    const photos = ["a", "b", "c"].map((src) => ({ src }));
+    const used = new Set<string>();
+    const picked = ["s1", "s2", "s3"].map((id) => {
+      const p = pickFresh(photos, id, used).fresh!;
+      used.add(p.src);
+      return p.src;
+    });
+    expect(new Set(picked).size).toBe(3);
+    expect(pickFresh(photos, "s4", used).fresh).toBeUndefined(); // all taken: the caller repeats `first` or moves on
+    expect(pickFresh(photos, "s4", used).first).toBeDefined();
+    expect(pickFresh([], "x", used)).toEqual({});
+  });
+});

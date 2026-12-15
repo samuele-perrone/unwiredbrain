@@ -167,15 +167,17 @@ export async function ingest(): Promise<number> {
  */
 export async function addPhotos(limit = 150) {
   const { findStockPhoto } = await import("./openverse");
-  const { findRealPhoto } = await import("./wikimedia");
+  const { findRealPhoto, newPictureContext } = await import("./wikimedia");
   const { clusterStories } = await import("./feed");
   const { stories } = await readDB();
   const listed = new Set(clusterStories(stories).map((i) => i.id));
   const todo = stories.filter((s) => listed.has(s.id) && s.photo === undefined).sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, limit);
   const found: { id: string; photo: Story["photo"] }[] = [];
+  // Pictures other stories already show, so each new story gets a different one where possible.
+  const ctx = newPictureContext(stories.flatMap((s) => (s.photo ? [s.photo.src] : [])));
   for (let i = 0; i < todo.length; i += 4) {
     const batch = await Promise.allSettled(
-      todo.slice(i, i + 4).map(async (s) => ({ id: s.id, photo: (await findRealPhoto(s.title, s.summary, s.topic)) ?? (await findStockPhoto(s.id, s.title, s.summary)) })),
+      todo.slice(i, i + 4).map(async (s) => ({ id: s.id, photo: (await findRealPhoto(s.id, s.title, s.summary, s.topic, ctx)) ?? (await findStockPhoto(s.id, s.title, s.summary)) })),
     );
     for (const r of batch) if (r.status === "fulfilled") found.push(r.value);
     if (batch.some((r) => r.status === "rejected" && /rate limit/.test(String(r.reason)))) break;
