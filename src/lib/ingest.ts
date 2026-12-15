@@ -161,11 +161,11 @@ export async function ingest(): Promise<number> {
 }
 
 /**
- * Card pictures for the public feed, for the newest feed stories not looked up yet (at most `limit` a run):
+ * Card pictures for the public feed, for the newest feed stories not looked up yet (at most `limit` a run, 150 by default):
  * a freely licensed picture of the story's subject from Wikipedia (lib/wikimedia.ts), else a free Creative Commons
  * photo matching the headline's words (lib/openverse.ts). `photo: null` = looked, nothing suitable: the topic artwork shows.
  */
-export async function addPhotos(limit = 60) {
+export async function addPhotos(limit = 150) {
   const { findStockPhoto } = await import("./openverse");
   const { findRealPhoto } = await import("./wikimedia");
   const { clusterStories } = await import("./feed");
