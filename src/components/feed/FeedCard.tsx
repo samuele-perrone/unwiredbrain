@@ -7,6 +7,7 @@ import { StoryImage } from "@/components/StoryImage";
 import { Logo } from "@/components/Logo";
 import { CardShell } from "./CardShell";
 import { Icon } from "./icons";
+import { publicImage } from "@/lib/rights";
 
 /** Round outlet badge with its initials, tinted with the topic colour (no third-party logos to load). */
 export function SourceBadge({ source, color, take = false }: { source: string; color: string; take?: boolean }) {
@@ -31,6 +32,7 @@ export function SourceBadge({ source, color, take = false }: { source: string; c
 export function FeedCard({ item, state, likes, reason, siteUrl, priority = false }: { item: FeedItem; state: ReactState; likes: number; reason?: string; siteUrl: string; priority?: boolean }) {
   const topic = topicById(item.topic);
   const take = item.kind === "take";
+  const image = publicImage(item.image);
     // News opens the publisher's site in a new tab; takes open their page here.
   const linkProps = take ? {} : { target: "_blank", rel: "noopener noreferrer", "data-out": item.id };
   const anchor = (className: string, children: React.ReactNode, hidden = false) =>
@@ -78,7 +80,8 @@ export function FeedCard({ item, state, likes, reason, siteUrl, priority = false
       </div>
 
       <div className="px-4 pt-3 pb-2">
-        {anchor("block", <StoryImage src={item.image} source={item.source} color={topic.color} className="aspect-[16/9] w-full" rounded="rounded-xl" priority={priority} />, true)}
+        {/* Publishers' photos only with permission (lib/rights.ts); otherwise a text card, no placeholder tile. */}
+        {image && anchor("block mb-1", <StoryImage src={image} source={item.source} color={topic.color} className="aspect-[16/9] w-full" rounded="rounded-xl" priority={priority} />, true)}
         {take && item.sourceUrl ? (
           <a href={item.sourceUrl} target="_blank" rel="noopener noreferrer" data-out={item.id} className="mt-2 inline-flex items-center gap-1 text-sm text-ink3 hover:text-ink">
             Original story{item.source ? ` on ${item.source}` : ""} <Icon name="out" className="h-3.5 w-3.5" />

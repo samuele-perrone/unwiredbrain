@@ -21,6 +21,7 @@ export function SiteFooter() {
             {newsletterEnabled() && (
               <a href={subscribeUrl()} target="_blank" rel="noopener noreferrer" className="label hover:text-ink">Newsletter ↗</a>
             )}
+            <Link href="/publishers" className="label hover:text-ink">For publishers</Link>
             <Link href="/privacy" className="label hover:text-ink">Privacy</Link>
             <Link href="/studio" className="label hover:text-ink">Studio</Link>
             {consent && <CookieSettingsLink />}

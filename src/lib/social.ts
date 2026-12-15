@@ -88,7 +88,10 @@ function updateFile<T>(fn: (d: FileData) => T): Promise<T> {
     const d = await readFile();
     const out = fn(d);
     await fs.mkdir(path.dirname(FILE), { recursive: true });
-    await fs.writeFile(FILE, JSON.stringify(d));
+    // Write a temporary file then rename it, so a read never sees a half-written file.
+    const tmp = `${FILE}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(d));
+    await fs.rename(tmp, FILE);
     return out;
   });
   chain = run.catch(() => undefined);

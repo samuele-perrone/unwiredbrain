@@ -26,6 +26,19 @@ test.describe("news feed", () => {
     await expectAccessible(page);
   });
 
+  test("safe to monetise: no publisher photos, short teasers, a For publishers page", async ({ page, request }) => {
+    await page.goto("/?tab=latest");
+    await expect(page.locator("main article").first()).toBeVisible();
+    await expect(page.locator("main article img")).toHaveCount(0);
+    const card = await request.get("/api/card/p1-fixture");
+    expect(card.status()).toBe(200);
+    await page.getByRole("contentinfo").getByRole("link", { name: "For publishers" }).click();
+    await expect(page.getByRole("heading", { name: "For publishers", level: 1 })).toBeVisible();
+    await expect(page.getByText(/never copy or republish/)).toBeVisible();
+    await expect(page).toHaveTitle(/For publishers/);
+    await expectAccessible(page);
+  });
+
   test("news opens the publisher's site in a new tab", async ({ page }) => {
     await page.goto("/");
     const link = card(page, /bitcoin miners/).getByRole("link", { name: /bitcoin miners/ });

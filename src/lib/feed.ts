@@ -3,6 +3,7 @@ import { isUKOutlet, sourceTier } from "./sources";
 import { postHref } from "./slug";
 import { isLive } from "./posts";
 import type { Post, Story, TopicId } from "./types";
+import { isOptedOut, teaser } from "./rights";
 
 /**
  * The public news feed (unwiredbrain.com home): every recent story, each once (the most reliable free outlet's
@@ -63,8 +64,9 @@ function mostCommon(topics: TopicId[]): TopicId {
 export function clusterStories(stories: Story[], now = Date.now()): FeedItem[] {
   const since = now - FEED_DAYS * 864e5;
   const byDate = [...stories].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-  let pool = byDate.filter((s) => Date.parse(s.publishedAt) > since && !s.url.includes("news.google.com"));
-  if (pool.length < MIN_STORIES) pool = byDate.filter((s) => !s.url.includes("news.google.com")).slice(0, 400);
+  const listable = byDate.filter((s) => !s.url.includes("news.google.com") && !isOptedOut(s.source));
+  let pool = listable.filter((s) => Date.parse(s.publishedAt) > since);
+  if (pool.length < MIN_STORIES) pool = listable.slice(0, 400);
 
   const groups: { best: Story; words: Set<string>[]; sources: Set<string>; topics: TopicId[] }[] = [];
   for (const s of [...pool].sort((a, b) => quality(b) - quality(a) || b.publishedAt.localeCompare(a.publishedAt))) {
@@ -82,7 +84,7 @@ export function clusterStories(stories: Story[], now = Date.now()): FeedItem[] {
       id: s.id,
       kind: "story" as const,
       title: s.title,
-      summary: s.summary,
+      summary: teaser(s.summary),
       source: s.source,
       topic: mostCommon(topics),
       url: s.url,

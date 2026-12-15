@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { NewsletterSignup } from "@/components/NewsletterSignup";
 import { StoryImage } from "@/components/StoryImage";
+import { publicImage } from "@/lib/rights";
 import { isLive } from "@/lib/posts";
 import { findPost, postHref } from "@/lib/slug";
 import { ShareMenu } from "@/components/ShareMenu";
@@ -84,7 +85,7 @@ async function Post({ params }: { params: Promise<{ slug: string }> }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
         <div className="label">{topicById(story?.topic ?? "world").label} · {fmtDate(post.publishAt ?? post.postedAt)}{post.editedAt ? ` · updated ${fmtDate(post.editedAt)}` : ""}</div>
         <h1 className="font-display text-3xl md:text-4xl font-medium leading-tight text-balance">{post.headline}</h1>
-        <StoryImage src={story?.image} source={story?.source ?? ""} color={topicById(story?.topic ?? "world").color} className="aspect-[16/9] w-full" rounded="rounded-2xl" priority />
+        <StoryImage src={publicImage(story?.image)} source={story?.source ?? ""} color={topicById(story?.topic ?? "world").color} className="aspect-[16/9] w-full" rounded="rounded-2xl" priority />
         <p className="font-display text-xl md:text-2xl leading-snug border-l-[3px] border-take pl-4 text-take">{post.comment}</p>
         <div className="flex justify-end">
           <ShareMenu url={`${appUrl()}${postHref(post)}`} headline={post.headline ?? ""} comment={post.comment} variant="full" />

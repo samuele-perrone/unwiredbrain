@@ -37,6 +37,7 @@ A news site with a social-media feel. **What it is (direction set 2026-12-15):**
 | **Studio → Insights** (`/studio/insights`, 2026-12-15): readers with accounts (new 7/30 days), weekly-roundup and partner-offer opt-ins, article opens / cards seen / searches (30 days), stars/likes/dislikes, devices without an account; opens-per-day chart (+ table); **interests by topic** (opens, seen, signed-in readers who liked/starred it, how many accept partner offers = sponsor segments); **outlets you send readers to**; **top searches**; setup status (Google sign-in, GA4, AdSense, Substack). **Download leads (CSV)** (`/studio/insights/leads.csv`: email, name, signed up, opt-in times, top 3 topics; formula-safe). Events now store topic + outlet; searches logged (`after()`, once per reader/term/day); kept 90 days. `src/lib/insights.ts` (pure), `audience()`, `eventRows()`, `leads()` in `social.ts` | ✅ |
 | **Email opt-ins (leads)**: Your account → **Emails**: "The weekly roundup" and "Offers from our partners", two separate unticked boxes, opt-in time stored (`ub_users.roundup_at`, `partners_at`), untick to withdraw; one-time "The weekly roundup" card in the feed sidebar for signed-in readers (cookie `ub_emails_asked` after answering). Sending is still manual (Substack import of the CSV) | ✅ |
 | **Google Analytics 4** (dormant until `NEXT_PUBLIC_GA_ID=G-…`): loaded only after the visitor accepts the cookie banner (banner now appears when ads **or** GA are on; Consent Mode v2 defaults stay denied); events `like`, `dislike`, `star`, `unstar`, `read_article` (with `link_domain`); page views via GA enhanced measurement; public pages only (never the studio). `src/components/GoogleAnalytics.tsx`, `src/lib/track.ts` | ✅ code; **waiting for Sam's GA4 property** |
+| **Safe to monetise** (2026-12-15, `src/lib/rights.ts`): public pages and share cards show only what publishers syndicate in their feeds (headline, outlet, time, teaser cut to ~200 characters, link to the full story). **Publishers' photos are not shown publicly** (feed cards become text cards; takes and share cards use the branded tile) unless `UB_PUBLISHER_IMAGES=1` (only with licences/permission); the studio still shows them. `OPTED_OUT` list for outlets that ask not to be listed. **/publishers** page ("For publishers": what we show, what we don't, opt-out within 2 working days, partnership), in the footer and sitemap | ✅ |
 | Comments on articles | ❌ decided 2026-12-15: not yet (Disqus rejected for now: ads + third-party cookies; built-in comments is the likely route later) |
 | **News list** (studio home, "Latest news"): publishers' own RSS/Atom/RDF feeds, **70 feeds in 11 categories** (UK, Politics, World, Business & markets, AI & tech, Apps & devices, Science & environment, Health, Sport, Film & TV, Music). Fetched **every 6 hours** (Vercel Schedule `0 */6 * * *`, Europe/London) or with "Fetch latest". 40 stories, alternating categories, max 2 per outlet, newest 36 hours first; category chips (`?topic=`) show up to 30 of one category (max 4 per outlet) | ✅ real ingest 2026-12-06: 677 stories in ~5s, list built in ~50ms, 39/40 with images |
 | **YouTube download tool (Mac)**: standalone, not on the website (removed from the studio 2026-12-15, since YouTube blocks Vercel's servers). See **Tools** below | ✅ real downloads tested (MP3/MP4/WebM/M4A), app installed from the DMG and tested (download, reopen, Quit, idle auto-quit); signed + notarized |
@@ -131,7 +132,7 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 - [ ] Find the publisher's own X post automatically (needs paid X search) instead of pasting it.
 - [ ] PWA manifest + offline drafts + push notification when new news is in.
 - [ ] Separate local and production databases (today `.env.local` points at the production Neon DB).
-- [ ] Image hosting: copy article images instead of hot-linking (publishers can block or change them).
+- [x] ~~Image hosting~~ Publisher photos are off on public pages since 2026-12-15 (safe to monetise). If they come back, only with licences (e.g. publisher partnerships) via `UB_PUBLISHER_IMAGES=1`.
 
 ### Done recently
 
@@ -319,6 +320,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 ---
 
 ## Changelog
+
+- **2026-12-15.** **Safe to monetise:** no publisher photos on public pages or share cards (text cards; switch `UB_PUBLISHER_IMAGES`), teasers ≤200 characters, publisher opt-out list, new **/publishers** page. Fix: the local JSON stand-in for the database is now written atomically (reads could see half-written files).
 
 - **2026-12-15.** Fix: the Share menu on feed cards was cut off by the card (overflow hidden); now opens fully over the cards below. Test checks every menu item is on top and clickable.
 

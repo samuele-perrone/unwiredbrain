@@ -1,6 +1,7 @@
 import sharp from "sharp";
 import { readDB } from "@/lib/store";
 import { quoteCard } from "@/lib/quote-card";
+import { publicImage } from "@/lib/rights";
 
 /**
  * Share card for a website post.
@@ -20,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     comment: post.comment,
     headline: post.headline ?? story?.title ?? "",
     source: story?.source ?? "",
-    image: story?.image,
+    image: publicImage(story?.image),
     ...(wide ? { width: 1200, height: 630 } : { width: 1080, height: 1080 }),
   });
   if (!jpg) return png;

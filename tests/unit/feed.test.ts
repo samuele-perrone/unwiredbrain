@@ -90,7 +90,7 @@ describe("the public feed", () => {
   it("snapshots keep what the starred list needs, not the whole story", () => {
     const [item] = clusterStories([story("ai", "BBC News", "Chip news", 1, { summary: "x".repeat(900) })]);
     const snap = snapshot(item);
-    expect(snap.summary).toHaveLength(300);
+    expect(snap.summary.length).toBeLessThanOrEqual(201); // teaser only (lib/rights.ts)
     expect(snap).not.toHaveProperty("coverage");
   });
 });

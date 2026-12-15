@@ -1,6 +1,7 @@
 import { readDB } from "@/lib/store";
 import { quoteCard } from "@/lib/quote-card";
 import { findPost } from "@/lib/slug";
+import { publicImage } from "@/lib/rights";
 
 export const alt = "Unwired Brain take";
 export const size = { width: 1200, height: 630 };
@@ -16,7 +17,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     comment: post?.comment ?? "Unwired Brain",
     headline: post?.headline ?? story?.title ?? "",
     source: story?.source ?? "",
-    image: story?.image,
+    image: publicImage(story?.image),
     ...size,
   });
 }
