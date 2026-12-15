@@ -29,7 +29,7 @@ A news site with a social-media feel. **What it is (direction set 2026-12-15):**
 
 | Area | State |
 |---|---|
-| **Public news feed** (home `/`, 2026-12-15): every story from the last 4 days (or the newest 400 when quiet), each once (best free outlet's version, topic = the one most outlets use, "N outlets covering"), plus Sam's live takes (last week, at least 3) as highlighted "Take" cards. Tabs **For you** (ranked per reader) / **Latest** (newest first) / **Starred** (`/starred`); topic chips (`?topic=`); search (`?q=`, every word must match, through all topics); "Show more" (`?n=`). News opens the publisher in a new tab. Social-style cards (outlet badge, time, topic, headline, summary, image, like / dislike / star / share). Desktop: left nav + topics, right **Most read** board; phones/tablets: tabs, chips, swipeable Most read row. `src/app/page.tsx`, `src/lib/feed.ts`, `src/lib/news.ts`, `src/components/feed/` | ✅ local + 248 e2e runs; not deployed yet |
+| **Public news feed** (home `/`, 2026-12-15): every story from the last 4 days (or the newest 400 when quiet), each once (best free outlet's version, topic = the one most outlets use, "N outlets covering"), plus Sam's live takes (last week, at least 3) as highlighted "Take" cards. Tabs **For you** (ranked per reader) / **Latest** (newest first) / **Starred** (`/starred`); topic chips (`?topic=`); search (`?q=`, every word must match, through all topics); "Show more" (`?n=`). News opens the publisher in a new tab. Social-style cards (outlet badge, time, topic, headline, summary, image, like / dislike / star / share). Desktop: left nav + topics, right **Most read** board; phones/tablets: tabs, chips, swipeable Most read row. `src/app/page.tsx`, `src/lib/feed.ts`, `src/lib/news.ts`, `src/components/feed/` | ✅ live on unwiredbrain.com since 2026-12-15 |
 | **For you ranking** (`src/lib/recommend.ts`, rule set by Sam 2026-12-15): **only stars count, and only stars made before the last news fetch** (`starred_at` ≤ `lastIngestAt`), so the feed never reorders while someone reads; it changes when new news arrives (every 6h). Score = freshness (18h decay) + similarity to starred headlines + starred topics/outlets + coverage; stories sharing 2+ key words with a starred one get a lift and "Related to a story you starred". **Likes and dislikes are only reactions** (pressed state + like count): they never hide, move or rank stories. Read counts don't affect For you either (they only feed Most read) | ✅ unit + e2e tested |
 | ~~First-visit swipe deck~~ removed 2026-12-15 (Sam: keep swiping for a future iOS/Android app; code in git history, commit 46b0e4f). Was: ("New here? Swipe through the top stories"): 10 cards (most-covered story per topic first), drag left/right (pointer events, works with touch), or ✕ / ★ / ♥ buttons, or ← → keys; saved as dislike / star / like (only ★ will shape the feed, from the next fetch); Skip or "Show my feed" sets cookie `ub_onboarded` | ✅ |
 | **Likes / dislikes / stars** without an account: saved under a random device id (cookie `ub_anon`, set on first tap); moved to the account on sign-in. Snapshot of the story saved with it, so stars survive after old news is pruned. Like counts on cards | ✅ |
@@ -117,7 +117,7 @@ Tick items off (`[x]`) as they're done; add new ones at the bottom of the right 
 
 ### Build (Claude)
 
-- [ ] **Deploy the new news feed** (built 2026-12-15, tested locally; waiting for Sam's go-ahead).
+- [x] **Deployed the new news feed** to unwiredbrain.com (2026-12-15).
 - [ ] **Promotion plan** for the new feed (Sam wants to promote it first): share-to-X of top stories, SEO (story landing pages?), Reddit/communities, the newsletter, a referral nudge.
 - [ ] Leads, later (when Sam picks): partner/affiliate link click tracking per topic; "Advertise with us" enquiry form saved to Insights; sending the weekly roundup (from Substack, or own email via Resend).
 - [ ] Swipe deck → future iOS/Android app (removed from the web 2026-12-15).
@@ -321,6 +321,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 ---
 
 ## Changelog
+
+- **2026-12-15.** **Deployed** the news feed, Insights, safe-to-monetise rules and For publishers page to unwiredbrain.com. Google sign-in and GA4 stay hidden until their IDs are set.
 
 - **2026-12-15.** **Safe to monetise:** no publisher photos on public pages or share cards (text cards; switch `UB_PUBLISHER_IMAGES`), teasers ≤200 characters, publisher opt-out list, new **/publishers** page. Fix: the local JSON stand-in for the database is now written atomically (reads could see half-written files).
 
