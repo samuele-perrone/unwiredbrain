@@ -50,7 +50,7 @@ export function CardShell({ id, title, shareUrl, initial, likes, reason, take = 
     <article
       data-item={id}
       aria-label={title}
-      className={`rounded-2xl border bg-paper overflow-hidden ${take ? "border-take/50 shadow-[inset_4px_0_0_var(--take)]" : "border-line"}`}
+      className={`rounded-2xl border bg-paper ${take ? "border-take/50 shadow-[inset_4px_0_0_var(--take)]" : "border-line"}`}
     >
       {reason && (
         <p className="px-4 pt-3 -mb-1 flex items-center gap-1.5 text-xs font-display font-medium text-ink3">

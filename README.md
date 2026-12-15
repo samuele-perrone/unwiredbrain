@@ -320,6 +320,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ## Changelog
 
+- **2026-12-15.** Fix: the Share menu on feed cards was cut off by the card (overflow hidden); now opens fully over the cards below. Test checks every menu item is on top and clickable.
+
 - **2026-12-15.** Analytics for monetisation: **Studio → Insights** (audience, opt-ins, opens/seen/searches, interests by topic, outlets, top searches, setup status) + **leads CSV**; **email opt-ins** (weekly roundup, partner offers) on Your account + a one-time sidebar card; **Google Analytics 4** behind the cookie banner (dormant until `NEXT_PUBLIC_GA_ID`); events store topic/outlet, searches counted, counts kept 90 days. Privacy policy updated. **Swipe deck removed** from the web (Sam: for a future phone app). Tests: `tests/unit/insights.test.ts`, leads/insights e2e.
 
 - **2026-12-15.** Most read board no longer shows view counts (Sam); views still count towards the order, reads are still shown.

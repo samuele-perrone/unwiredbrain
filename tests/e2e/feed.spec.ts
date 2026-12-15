@@ -34,6 +34,21 @@ test.describe("news feed", () => {
     await expect(link).toHaveAttribute("rel", /noopener/);
   });
 
+  test("a card's share menu opens fully, on top of the cards below", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones use the system share sheet");
+    await page.goto("/?tab=latest");
+    const c = card(page, /bitcoin miners/);
+    await c.getByRole("button", { name: /^Share/ }).click();
+    for (const name of ["X", "Email", "Copy link"]) {
+      const item = page.getByRole("menuitem", { name });
+      await item.scrollIntoViewIfNeeded();
+      const box = (await item.boundingBox())!;
+      // the item itself is what's under the pointer at its centre (not clipped or covered)
+      const onTop = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[role=menuitem]")?.textContent ?? "", [box.x + box.width / 2, box.y + box.height / 2]);
+      expect(onTop, name).toContain(name);
+    }
+  });
+
   test("topic chips and search filter the feed", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation", { name: "Topics" }).getByRole("link", { name: "Music" }).click();
