@@ -145,7 +145,7 @@ async function fileUpdate<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
 // ---------- public API ----------
 
 /**
- * What the public site needs, lighter to load: stories from the last 10 days (plus any a take is about), without the
+ * What the public site needs, lighter to load: stories from the last 6 days (the feed shows 4) (plus any a take is about), without the
  * stored article text and AI results, and the posts. `{ cached: true }` when called inside a "use cache" function
  * (which must not wait for a request).
  */
@@ -159,7 +159,7 @@ export async function readPublic({ cached = false } = {}): Promise<Pick<DB, "sto
   await ensureSchema();
   const [stories, posts, kv] = await Promise.all([
     q`select data - 'articleText' - 'clean' - 'drafts' as data from ub_stories
-      where (data->>'publishedAt')::timestamptz > now() - interval '10 days' or id in (select data->>'storyId' from ub_posts)`,
+      where (data->>'publishedAt')::timestamptz > now() - interval '6 days' or id in (select data->>'storyId' from ub_posts)`,
     q`select data from ub_posts`,
     q`select value from ub_kv where key = 'lastIngestAt'`,
   ]);
