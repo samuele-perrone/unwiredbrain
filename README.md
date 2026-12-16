@@ -278,6 +278,7 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 
 ### Gotchas
 
+- **The shared news list is cached** (`loadFeed()` in `src/lib/news.ts`, `"use cache"`, tag `news`). Anything that changes stories or takes for the public feed must call `updateTag(NEWS_TAG)` (server actions) or `revalidateTag(NEWS_TAG, "max")` (route handlers), or readers see it up to 5 minutes later. Local scripts that edit the database don't refresh it.
 - **Next.js 16.5 with Cache Components is on** (`next.config.ts`). Any page that reads data needs a Suspense boundary close to it. Studio routes each have a `loading.tsx`; public pages wrap their data component in `<Suspense>`. Without this you get "encountered uncached data during prerendering or a navigation".
 - With Cache Components, a GET route handler that doesn't read the request gets **prerendered as static at build time**. Call `await connection()` (from `next/server`) in handlers that must run per request (e.g. `/api/x/connect`). Client components using `usePathname()` must sit inside `<Suspense>` (see `studio/layout.tsx`).
 - Read `node_modules/next/dist/docs/` before writing Next.js code (see `AGENTS.md`). Verify AI SDK APIs in `node_modules/ai/docs/`.
@@ -323,6 +324,8 @@ Studio: News ─► Story ─► comment ─► Clean with AI (Claude) │
 ---
 
 ## Changelog
+
+- **2026-12-16.** **Speed:** server functions run in London (`regions: ["lhr1"]` in vercel.json, next to the Neon database; they were in Washington, iad1); the shared news list is built once and kept in memory (`"use cache"` in `loadFeed()`, tag `news`, refreshed by the ingest job with `revalidateTag` and by studio posts with `updateTag`, at most every 5 minutes otherwise); the public read loads only the last 10 days of stories; visited pages stay in the browser for 60 s (`experimental.staleTimes.dynamic`), with likes/stars remembered across pages (`reactions-store.ts`); lighter artwork (dot pattern); no whole-project tracing of local file paths (`turbopackIgnore`).
 
 - **2026-12-15.** No repeated pictures: each subject now has up to ~20 wide, freely licensed Commons photos (plus its main Wikipedia image); each story starts at a different one and skips photos other stories already use (`pickFresh`, `newPictureContext`). Existing Wikimedia pictures were re-picked. A picture already shown higher on a page is never shown again on that page (`withoutRepeats` in `FeedPage.tsx`: the later card gets the artwork).
 

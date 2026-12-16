@@ -72,7 +72,7 @@ async function sql() {
 
 // ---------- JSON file ----------
 
-const FILE = process.env.UB_SOCIAL_FILE ? path.resolve(process.cwd(), process.env.UB_SOCIAL_FILE) : path.join(process.cwd(), ".data", "social.json");
+const FILE = process.env.UB_SOCIAL_FILE ? path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UB_SOCIAL_FILE) : path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "social.json");
 let chain: Promise<unknown> = Promise.resolve();
 
 async function readFile(): Promise<FileData> {

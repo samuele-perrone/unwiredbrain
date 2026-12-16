@@ -54,15 +54,22 @@ const ICON: Record<TopicId, React.ReactNode> = {
   music: <path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z" />,
 };
 
-function pattern(v: number) {
+function pattern(v: number, uid: string) {
   const s = { stroke: "#fff", strokeOpacity: 0.14, fill: "none", strokeWidth: 1.5 };
   switch (v) {
     case 0: // ripples from the corner
       return [40, 80, 120, 160, 200, 240, 280].map((r) => <circle key={r} cx="300" cy="170" r={r} {...s} />);
     case 1: // diagonal lines
       return Array.from({ length: 14 }, (_, i) => <path key={i} d={`M${i * 30 - 120} 180L${i * 30 + 60} 0`} {...s} />);
-    case 2: // dot grid
-      return Array.from({ length: 9 * 16 }, (_, i) => <circle key={i} cx={10 + (i % 16) * 20} cy={10 + Math.floor(i / 16) * 20} r="1.8" fill="#fff" fillOpacity="0.16" />);
+    case 2: // dot grid (a repeating pattern, so it's one small element instead of 144 dots)
+      return (
+        <>
+          <pattern id={`${uid}-dots`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <circle cx="10" cy="10" r="1.8" fill="#fff" fillOpacity="0.16" />
+          </pattern>
+          <rect width="320" height="180" fill={`url(#${uid}-dots)`} />
+        </>
+      );
     case 3: // waves
       return [40, 70, 100, 130, 160].map((y) => <path key={y} d={`M0 ${y}Q40 ${y - 22} 80 ${y}T160 ${y}T240 ${y}T320 ${y}`} {...s} />);
     case 4: // offset rings
@@ -91,7 +98,7 @@ export function TopicArt({ id, topic, label, className = "" }: { id: string; top
       </defs>
       <rect width="320" height="180" fill={hue} />
       <rect width="320" height="180" fill={`url(#${gid})`} />
-      {pattern(v)}
+      {pattern(v, gid)}
       <g transform={`translate(${right ? 196 : 36} 44) scale(${v > 2 ? 4 : 3.6})`} fill="none" stroke="#fff" strokeOpacity="0.92" strokeWidth={0.9} strokeLinecap="round" strokeLinejoin="round">
         {ICON[topic] ?? ICON.world}
       </g>

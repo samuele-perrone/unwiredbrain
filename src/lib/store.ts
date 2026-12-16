@@ -124,7 +124,7 @@ async function pgUpdate<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
 // ---------- JSON file (local) ----------
 
 // UB_DATA_FILE lets end-to-end tests run against a fixture instead of real data.
-const FILE = process.env.UB_DATA_FILE ? path.resolve(process.cwd(), process.env.UB_DATA_FILE) : path.join(process.cwd(), ".data", "db.json");
+const FILE = process.env.UB_DATA_FILE ? path.resolve(/* turbopackIgnore: true */ process.cwd(), process.env.UB_DATA_FILE) : path.join(/* turbopackIgnore: true */ process.cwd(), ".data", "db.json");
 
 async function fileRead(): Promise<DB> {
   try {
@@ -144,17 +144,22 @@ async function fileUpdate<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
 
 // ---------- public API ----------
 
-/** Stories (without the stored article text and AI results) and posts: what the public site needs, lighter to load. */
-export async function readPublic(): Promise<Pick<DB, "stories" | "posts" | "lastIngestAt">> {
+/**
+ * What the public site needs, lighter to load: stories from the last 10 days (plus any a take is about), without the
+ * stored article text and AI results, and the posts. `{ cached: true }` when called inside a "use cache" function
+ * (which must not wait for a request).
+ */
+export async function readPublic({ cached = false } = {}): Promise<Pick<DB, "stories" | "posts" | "lastIngestAt">> {
   if (!usingPostgres()) {
     const db = await fileRead();
     return { stories: db.stories, posts: db.posts, lastIngestAt: db.lastIngestAt };
   }
-  await atRequestTime();
+  if (!cached) await atRequestTime();
   const q = sql();
   await ensureSchema();
   const [stories, posts, kv] = await Promise.all([
-    q`select data - 'articleText' - 'clean' - 'drafts' as data from ub_stories`,
+    q`select data - 'articleText' - 'clean' - 'drafts' as data from ub_stories
+      where (data->>'publishedAt')::timestamptz > now() - interval '10 days' or id in (select data->>'storyId' from ub_posts)`,
     q`select data from ub_posts`,
     q`select value from ub_kv where key = 'lastIngestAt'`,
   ]);

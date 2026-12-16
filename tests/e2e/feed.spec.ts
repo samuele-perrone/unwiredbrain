@@ -160,6 +160,24 @@ test.describe("news feed", () => {
     await expect(page.getByText("Related to a story you starred")).toHaveCount(0);
   });
 
+  test("moving between pages keeps your taps (pages are kept in the browser for a minute)", async ({ page }) => {
+    await page.goto("/topics/science");
+    const shown = () => page.locator("main article").filter({ visible: true });
+    await expect(shown().first()).toBeVisible();
+    // visit Music, come back to Science through the links (client navigation, the kept copy of the page)
+    const chips = page.getByRole("navigation", { name: "Topics" });
+    await chips.getByRole("link", { name: "Music" }).click();
+    await expect(page).toHaveURL(/\/topics\/music$/);
+    await chips.filter({ visible: true }).getByRole("link", { name: "Science & environment" }).click();
+    await expect(page).toHaveURL(/\/topics\/science$/);
+    const octopus = shown().filter({ has: page.getByRole("heading", { name: /octopus/ }) });
+    await clickAndSave(page, octopus.getByRole("button", { name: "Star" }));
+    await chips.filter({ visible: true }).getByRole("link", { name: "Music" }).click();
+    await expect(page).toHaveURL(/\/topics\/music$/);
+    await chips.filter({ visible: true }).getByRole("link", { name: "Science & environment" }).click();
+    await expect(shown().filter({ has: page.getByRole("heading", { name: /octopus/ }) }).getByRole("button", { name: "Starred" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   test("Most read board counts article opens", async ({ page, request }) => {
     expect((await request.post("/api/events", { data: { id: "st10-fixture", kind: "click" } })).status()).toBe(204);
     expect((await request.post("/api/events", { data: { id: "bad id!", kind: "click" } })).status()).toBe(400);

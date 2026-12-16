@@ -1,6 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
+import { NEWS_TAG } from "@/lib/news";
 import { redirect } from "next/navigation";
 import { ingest } from "@/lib/ingest";
 import { newId, readDB, updateDB } from "@/lib/store";
@@ -19,6 +20,7 @@ export async function refreshFeed() {
   await requireStudio();
   await ingest();
   revalidatePath("/studio");
+  updateTag(NEWS_TAG);
 }
 
 export async function skipStory(id: string) {
@@ -217,6 +219,7 @@ export async function publishAction(id: string, input: PublishInput): Promise<Re
       });
     }
     revalidatePath("/");
+    updateTag(NEWS_TAG); // takes show in the public feed straight away
     revalidatePath("/studio");
     revalidatePath("/studio/posted");
     if (!out.siteUrl && !out.xUrl) return { ok: false, error: out.xError ?? "Nothing was posted." };
@@ -272,6 +275,7 @@ export async function deletePost(postId: string): Promise<Result<null>> {
       }
     });
     revalidatePath("/");
+    updateTag(NEWS_TAG); // takes show in the public feed straight away
     revalidatePath("/takes/[slug]", "page");
     revalidatePath("/studio/posted");
     return { ok: true, data: null };
@@ -317,6 +321,7 @@ export async function updatePost(postId: string, edit: PostEdit): Promise<Result
       if (story) story.comment = comment;
     });
     revalidatePath("/");
+    updateTag(NEWS_TAG); // takes show in the public feed straight away
     revalidatePath("/takes/[slug]", "page");
     revalidatePath("/studio/posted");
     return { ok: true, data: null };

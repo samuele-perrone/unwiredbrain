@@ -5,6 +5,7 @@ import { reactTo, type ReactState } from "@/app/actions";
 import { ShareMenu } from "@/components/ShareMenu";
 import { Icon } from "./icons";
 import { track } from "@/lib/track";
+import { rememberReaction, rememberedReaction } from "./reactions-store";
 
 interface Props {
   id: string;
@@ -26,7 +27,11 @@ interface Props {
  * background). Nothing moves or disappears: only stars shape the feed, and only from the next news fetch.
  */
 export function CardShell({ id, title, shareUrl, initial, likes, reason, take = false, comment = "", children }: Props) {
-  const [state, setState] = useState<ReactState>(initial);
+  const [state, setStateRaw] = useState<ReactState>(() => rememberedReaction(id) ?? initial);
+  const setState = (s: ReactState) => {
+    rememberReaction(id, s);
+    setStateRaw(s);
+  };
   const [error, setError] = useState("");
   const [, start] = useTransition();
   const likeCount = likes - (initial.vote === 1 ? 1 : 0) + (state.vote === 1 ? 1 : 0);
